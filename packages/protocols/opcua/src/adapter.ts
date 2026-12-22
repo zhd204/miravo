@@ -11,6 +11,7 @@ import {
   emitHealthTransition,
   HealthTracker,
   isValidPort,
+  OPCUAProtocolConfigSchema,
   ProtocolAdapterError,
   RejectedWriteLog,
   resolveSimEpochMs,
@@ -51,7 +52,7 @@ interface OPCUAEngine extends OPCUAMethodInvoker {
   readonly runtime?: OPCUAMemberWriter;
 }
 
-/** Supplies the wall-clock origin used for OPC UA timestamps. */
+/** Supplies the wall clock used for the simulation anchor and sample capture. */
 interface OPCUAAdapterDependencies {
   readonly nowEpochMs: () => number;
 }
@@ -73,6 +74,8 @@ const OPCUAAdapterConfigSchema = z.object({
   buildInfo: z.object({ productName: z.string().optional() }).optional(),
   factoryName: z.string().min(1),
   write_budget: z.number().int().min(512).max(65536).optional(),
+  source_timestamp_mode:
+    OPCUAProtocolConfigSchema.shape.source_timestamp_mode.default("simulation"),
 });
 
 /**
@@ -88,10 +91,8 @@ const OPCUAAdapterConfigSchema = z.object({
  * latest-value-wins pending write queue. The drain loop applies pending writes
  * within a bounded write budget per cycle.
  *
- * Timestamp behavior (aligned with MQTT):
- * - Incoming UNS timestamps are simulation seconds.
- * - Outgoing OPC UA source timestamps use `Date` with Unix epoch **milliseconds**
- *   mapped from simulation time using adapter start time as origin.
+ * OPC UA source timestamps default to simulation time mapped to the adapter's
+ * startup epoch. Wall-clock mode captures UTC when the adapter receives a tick.
  */
 class OPCUAAdapter implements ProtocolAdapter {
   readonly name = "opcua";
@@ -103,13 +104,14 @@ class OPCUAAdapter implements ProtocolAdapter {
   #server: EmbeddedOPCUAServer | null = null;
   #addressSpaceManager: AddressSpaceManager | null = null;
   #writeBudget = DEFAULT_WRITE_BUDGET_PER_DRAIN;
+  #useWallClockTimestamps = false;
 
   #writeQueue: OpcuaWriteQueue;
 
   #state: AdapterState = "stopped";
   #stopPromise: Promise<void> | null = null;
 
-  #pendingSnapshot: AssetGraphSnapshot | null = null;
+  #pendingSnapshot: { graph: AssetGraphSnapshot; observedAtMs: number | undefined } | null = null;
   #drainPromise: Promise<void> | null = null;
   #scopedAssetIds: Set<string> | null = null;
 
@@ -240,6 +242,7 @@ class OPCUAAdapter implements ProtocolAdapter {
       server = null;
       this.#addressSpaceManager = manager;
       this.#writeBudget = adapterConfig.write_budget ?? DEFAULT_WRITE_BUDGET_PER_DRAIN;
+      this.#useWallClockTimestamps = adapterConfig.source_timestamp_mode === "wall-clock";
       this.#assetRemovedHandler = assetRemovedHandler;
       this.#tickCompleteHandler = tickCompleteHandler;
       this.#state = "running";
@@ -288,7 +291,10 @@ class OPCUAAdapter implements ProtocolAdapter {
   async onTick(graph: AssetGraphSnapshot): Promise<void> {
     if (this.#state !== "running") return;
 
-    this.#pendingSnapshot = graph;
+    this.#pendingSnapshot = {
+      graph,
+      observedAtMs: this.#useWallClockTimestamps ? this.#dependencies.nowEpochMs() : undefined,
+    };
     if (this.#drainPromise) {
       await this.#drainPromise;
       return;
@@ -415,6 +421,7 @@ class OPCUAAdapter implements ProtocolAdapter {
 
   #handleTickComplete(graph: AssetGraphSnapshot, delta: AssetGraphDelta): void {
     if (this.#state !== "running") return;
+    const observedAtMs = this.#useWallClockTimestamps ? this.#dependencies.nowEpochMs() : undefined;
     for (const mc of delta.memberChanged) {
       const node = graph.assets.get(mc.assetId);
       if (node !== undefined && !isInOpcuaScope(node)) {
@@ -427,20 +434,20 @@ class OPCUAAdapter implements ProtocolAdapter {
       ) {
         continue;
       }
-      this.#writeQueue.upsertWrite(mc);
+      this.#writeQueue.upsertWrite(mc, observedAtMs);
     }
   }
 
   async #drainPendingSnapshots(): Promise<void> {
     while (this.#state === "running") {
-      const graph = this.#pendingSnapshot;
-      if (!graph) return;
+      const pending = this.#pendingSnapshot;
+      if (!pending) return;
       this.#pendingSnapshot = null;
-      await this.#processGraph(graph);
+      await this.#processGraph(pending.graph, pending.observedAtMs);
     }
   }
 
-  async #processGraph(graph: AssetGraphSnapshot): Promise<void> {
+  async #processGraph(graph: AssetGraphSnapshot, observedAtMs: number | undefined): Promise<void> {
     const manager = this.#addressSpaceManager;
     if (!manager || this.#state !== "running") {
       return;
@@ -468,7 +475,7 @@ class OPCUAAdapter implements ProtocolAdapter {
             node.methodDefs,
           );
 
-          this.#writeQueue.upsertSeed(node.id);
+          this.#writeQueue.upsertSeed(node.id, observedAtMs);
 
           if (performance.now() - startMs > CREATION_TIME_BUDGET_MS) {
             budgetExhausted = true;

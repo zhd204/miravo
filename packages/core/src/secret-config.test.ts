@@ -201,6 +201,7 @@ describe("what reaches disk and /state", () => {
       security: "none",
       buildInfo: { productName: "Miravo", secret: "BI-SECRET" },
       write_budget: 1024,
+      source_timestamp_mode: "wall-clock",
       factoryName: "plant",
       adminToken: "OPCUA-SECRET",
     });
@@ -213,6 +214,7 @@ describe("what reaches disk and /state", () => {
       security: "none",
       buildInfo: { productName: "Miravo" },
       write_budget: 1024,
+      source_timestamp_mode: "wall-clock",
       factoryName: "plant",
     });
     expect(opcua.state.adapters[0]?.secretPaths).toBeUndefined();

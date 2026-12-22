@@ -30,6 +30,18 @@ To start it yourself, run `miravo start -t smart-factory`. Built-in templates en
 
 Use `--opcua-port` or `--opcua-host` to change the endpoint. For a client on another machine, read [Security](/docs/cli/security) first. A reachable client can open an anonymous session and write to writable tags. On an isolated network, pass `--opcua-host 0.0.0.0` or set `MIRAVO_OPCUA_HOST` or `protocols.opcua.host` to a reachable bind address.
 
+## Source timestamps
+
+OPC UA source timestamps follow simulation time by default. At 1× speed, delayed ticks can still make these timestamps fall behind UTC. For live freshness and latency measurements, set this in the template:
+
+```yaml
+protocols:
+  opcua:
+    source_timestamp_mode: wall-clock
+```
+
+The adapter stamps each sample with UTC when it receives the simulation update. The timestamp stays with the sample through publishing and subsequent reads. The simulation clock still drives the factory model and MQTT timestamps.
+
 ## CNC spindle tags
 
 1. Point [UaExpert](https://www.unified-automation.com/products/development-tools/uaexpert.html) or [Prosys OPC UA Browser](https://prosysopc.com/products/opc-ua-browser/) at `opc.tcp://localhost:4840` with the settings above.

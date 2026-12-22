@@ -878,6 +878,61 @@ describe("OPCUAAdapter delta pipeline", () => {
     }
   });
 
+  test("wall-clock source timestamps are captured before drain and preserve frozen observations", async () => {
+    const { bus, emitter } = createTestBus();
+    let now = 1_700_000_000_000;
+    const adapter = new OPCUAAdapter(bus, undefined, { nowEpochMs: () => now });
+    const assetId = "pump-925";
+    const rpm = { path: "site/pump-925/rpm", metadata: { assetId } };
+    const lastSourceTimestamp = () => {
+      const timestamp = setValueFromSourceCalls
+        .filter((call) => call.browseName === "rpm")
+        .at(-1)?.sourceTimestamp;
+      if (!(timestamp instanceof Date)) throw new Error("Expected a Date source timestamp");
+      return timestamp.getTime();
+    };
+
+    await adapter.start(createTestConfig({ source_timestamp_mode: "wall-clock" }));
+    try {
+      now += 74_000;
+      await adapter.onTick(createTestSnapshot([{ ...rpm, value: 1500, timestamp: 1 }]));
+      expect(lastSourceTimestamp()).toBe(now);
+
+      const observedAt = now + 1_000;
+      now = observedAt;
+      const live = createTestSnapshot([{ ...rpm, value: 1600, timestamp: 2 }]);
+      emitter.emit("tick:complete", {
+        graph: live,
+        delta: {
+          memberChanged: [
+            { assetId, memberName: "rpm", value: 1600, quality: "good", timestamp: 2 },
+          ],
+        },
+      });
+      now += 7_000;
+      await adapter.onTick(live);
+      expect(lastSourceTimestamp()).toBe(observedAt);
+
+      now += 10_000;
+      const held = createTestSnapshot([{ ...rpm, value: 1600, timestamp: 2, quality: "bad" }]);
+      emitter.emit("tick:complete", {
+        graph: held,
+        delta: {
+          memberChanged: [
+            { assetId, memberName: "rpm", value: 1600, quality: "bad", timestamp: 2 },
+          ],
+        },
+      });
+      await adapter.onTick(held);
+      expect(lastSourceTimestamp()).toBe(observedAt);
+      expect(
+        setValueFromSourceCalls.filter((call) => call.browseName === "rpm").at(-1)?.statusCode,
+      ).toBe(StatusCodes.Bad);
+    } finally {
+      await adapter.stop();
+    }
+  });
+
   test("seeded member quality maps to OPC UA StatusCode (fault/stuck degradation reaches clients)", async () => {
     const adapter = new OPCUAAdapter(createTestBus().bus);
     await adapter.start(createTestConfig());

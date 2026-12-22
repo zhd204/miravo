@@ -105,6 +105,9 @@ export function buildOPCUADefaultConfig(
     factoryName: factoryName,
     ...(opcuaConfig?.buildInfo ? { buildInfo: opcuaConfig.buildInfo } : {}),
     ...(writeBudget !== undefined ? { write_budget: writeBudget } : {}),
+    ...(opcuaConfig?.source_timestamp_mode !== undefined
+      ? { source_timestamp_mode: opcuaConfig.source_timestamp_mode }
+      : {}),
   };
 }
 

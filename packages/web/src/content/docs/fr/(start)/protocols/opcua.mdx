@@ -30,6 +30,18 @@ Pour lancer l'usine vous-même, exécutez `miravo start -t smart-factory`. Les t
 
 Utilisez `--opcua-port` ou `--opcua-host` pour modifier l'endpoint. Pour un client sur une autre machine, lisez d'abord la page [Sécurité](/fr/docs/cli/security). Un client qui atteint le serveur peut ouvrir une session anonyme et écrire dans les tags modifiables. Sur un réseau isolé, passez `--opcua-host 0.0.0.0` ou définissez une adresse d'écoute accessible avec `MIRAVO_OPCUA_HOST` ou `protocols.opcua.host`.
 
+## Horodatages source
+
+Par défaut, les horodatages source OPC UA suivent le temps de simulation. Même à vitesse 1×, les retards dans les pas de simulation peuvent creuser un écart avec l’heure UTC. Pour mesurer la fraîcheur et la latence en temps réel, ajoutez ce réglage au template :
+
+```yaml
+protocols:
+  opcua:
+    source_timestamp_mode: wall-clock
+```
+
+L’adaptateur associe l’heure UTC à chaque échantillon lorsqu’il reçoit la mise à jour de simulation. L’échantillon conserve cet horodatage lors de la publication et des lectures ultérieures. L’horloge de simulation régit toujours le modèle de l’usine et les horodatages MQTT.
+
 ## Tags de la broche CNC
 
 1. Connectez [UaExpert](https://www.unified-automation.com/products/development-tools/uaexpert.html) ou [Prosys OPC UA Browser](https://prosysopc.com/products/opc-ua-browser/) à `opc.tcp://localhost:4840` avec les réglages ci-dessus.

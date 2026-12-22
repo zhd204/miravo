@@ -3,7 +3,7 @@
 ## Rule
 
 - **UNS** `timestamp` = simulation time in **seconds** (internal only).
-- **MQTT JSON / OPC UA wire timestamps** = **sim-anchored Unix epoch ms** (integer ms since `1970-01-01T00:00:00.000Z`).
+- **MQTT JSON / default OPC UA wire timestamps** = **sim-anchored Unix epoch ms** (integer ms since `1970-01-01T00:00:00.000Z`).
 
 ```text
 epochMs = engineStartedAtMs + simSeconds * 1000
@@ -20,9 +20,13 @@ Use **`simSecondsToEpochMs(engineStartedAtMs, simTimestampSeconds)`** from `@mir
 | Adapter | Exposes time? |
 | --- | --- |
 | MQTT | Yes: JSON `timestamp` |
-| OPC UA | Yes: `new Date(epochMs)` for source timestamps |
+| OPC UA | Sim-anchored source timestamps by default. Wall-clock UTC capture is optional. |
 | Modbus | No: register image only |
 | Sparkplug | UTC wall-clock ms: payload publish time and metric capture time; never simulation time |
+
+## OPC UA wall-clock mode
+
+Set `protocols.opcua.source_timestamp_mode: wall-clock` in the template for live freshness and latency measurements. The adapter captures UTC when it receives a tick and keeps that timestamp through deferred writes. Existing values keep their source timestamp when read again. A held value that changes only in quality keeps the timestamp of the prior sample. Initial values are stamped when the adapter first observes them. Simulation time still drives plant behavior and remains the default timestamp mode.
 
 ## New adapters
 

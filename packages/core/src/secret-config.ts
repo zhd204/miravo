@@ -28,7 +28,12 @@ const ALLOWED: ReadonlyMap<string, ReadonlyMap<string, readonly string[] | null>
       { reconnect: ["maxAttempts", "initialDelayMs", "maxDelayMs"], rbe: ["enabled", "deadband"] },
     ),
   ],
-  ["opcua", allowList(["security", "write_budget", "factoryName"], { buildInfo: ["productName"] })],
+  [
+    "opcua",
+    allowList(["security", "write_budget", "factoryName", "source_timestamp_mode"], {
+      buildInfo: ["productName"],
+    }),
+  ],
   ["modbus", allowList([], {})],
   ["s7", allowList(["mappingId"], {})],
   ["sparkplug", allowList(["embedded", "groupId", "edgeNodeId", "primaryHostId"], {})],

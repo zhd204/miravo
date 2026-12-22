@@ -296,6 +296,8 @@ const OPCUAProtocolConfigSchema = z
       .optional(),
     /** Max address space writes per drain cycle. Higher = more throughput per tick. @default 8192 */
     write_budget: z.number().int().min(512).max(65536).optional(),
+    /** Clock used for OPC UA SourceTimestamp. @default simulation */
+    source_timestamp_mode: z.enum(["simulation", "wall-clock"]).optional(),
   })
   .strict();
 

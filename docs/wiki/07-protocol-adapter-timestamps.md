@@ -28,7 +28,7 @@ Use **`simSecondsToEpochMs(engineStartedAtMs, simTimestampSeconds)`** from `@mir
 
 ## Shared timestamp mode
 
-`settings.timestamp_mode: simulation | wall-clock` applies to OPC UA and MQTT together. `protocols.opcua.source_timestamp_mode` is an alias that sets the same mode for both; different values in the two keys fail validation. The setting has no Zod default, so "not set" stays distinct from `simulation`. `timestampModeConfig()` in the CLI's `adapter-config.ts` resolves it and passes `source_timestamp_mode` to both adapters only when the template sets it.
+`settings.timestamp_mode: simulation | wall-clock` applies to OPC UA and MQTT together. `protocols.opcua.source_timestamp_mode` is an alias that sets the same mode for both; different values in the two keys fail validation. The setting has no Zod default, so "not set" stays distinct from `simulation`. `timestampModeConfig()` in the CLI's `adapter-config.ts` resolves it and passes `source_timestamp_mode` to both adapters only when the template sets it. On restore, a mode set by the template beats the saved one; otherwise the saved mode stays. Removing the key from a template therefore does not switch a saved factory back: set `simulation` or use `--fresh`.
 
 ## Wall-clock mode
 

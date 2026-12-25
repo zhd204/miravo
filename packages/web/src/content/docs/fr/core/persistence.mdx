@@ -35,6 +35,8 @@ Un fichier d'état qui liste deux fois le même adaptateur est rejeté et mis de
 
 Pour les écouteurs locaux, la persistance sauvegarde le port réellement ouvert. `start --auto-ports` remplace les ports locaux sauvegardés avant la restauration des adaptateurs pour cette invocation, sauf si un port CLI explicite ou une variable d'environnement de port prime. Les adaptateurs désactivés et les destinations des brokers externes restent inchangés. Sans ce flag, la priorité normale de restauration s'applique.
 
+Le [mode d'horodatage](/fr/docs/core/templates#horodatages) est aussi sauvegardé. Un mode défini dans le template de démarrage remplace celui qui est sauvegardé. Supprimer `settings.timestamp_mode` d'un template ne ramène pas une usine sauvegardée à l'ancien mode : réglez-le sur `simulation` ou démarrez avec `--fresh`.
+
 S7 sauvegarde son hôte, son port et son identité d'allocation dans la configuration de l'adaptateur. Son registre d'adresses cumulatif réside séparément dans `$MIRAVO_HOME/protocol-state/s7/`, survit à `--fresh` et doit être inclus dans les sauvegardes. Un registre existant invalide bloque le démarrage S7 ; restaurez sa sauvegarde ou choisissez un nouveau nom d'usine et reconfigurez les clients.
 
 Le snapshot stocke le nom de l'usine dans `factoryName`, les templates chargés dans `templates` (id, nom, chemin du fichier d'entrée et hash du fichier d'entrée) et les enregistrements d'assets dans `assets`. Chaque asset nomme son template avec `templateId` ; les assets créés isolément n'en ont pas.

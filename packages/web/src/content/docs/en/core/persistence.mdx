@@ -35,6 +35,8 @@ A state file that lists the same adapter twice is rejected and moved aside. Spar
 
 For local listeners, persistence saves the actual bound port. `start --auto-ports` overrides saved local ports before adapter restoration for that invocation, unless an explicit CLI port or port environment variable takes precedence. Disabled adapters and external broker destinations remain unchanged. Without the flag, normal restore precedence applies.
 
+The [timestamp mode](/docs/core/templates#timestamps) is saved too. A mode set in the template you start with replaces the saved one. Removing `settings.timestamp_mode` from a template does not switch a saved factory back: set it to `simulation`, or start with `--fresh`.
+
 S7 saves its host, port and mapping identity in adapter configuration. Its append-only address ledger lives separately under `$MIRAVO_HOME/protocol-state/s7/`, survives `--fresh`, and must be included in backups. Existing invalid allocation state blocks S7 startup; restore its backup or choose a new factory name and reconfigure clients.
 
 The snapshot stores the factory name as `factoryName`, the loaded templates as `templates` (id, name, entry file path, and a hash of the entry file), and the asset records as `assets`. Each asset names its template with `templateId`; assets spawned on their own have none.

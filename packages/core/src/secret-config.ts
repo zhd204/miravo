@@ -24,6 +24,7 @@ const ALLOWED: ReadonlyMap<string, ReadonlyMap<string, readonly string[] | null>
         "batch_size",
         "broker_concurrency",
         "factoryName",
+        "source_timestamp_mode",
       ],
       { reconnect: ["maxAttempts", "initialDelayMs", "maxDelayMs"], rbe: ["enabled", "deadband"] },
     ),
@@ -147,6 +148,8 @@ export function redactConfig(
  * `missing` names every dropped secret the defaults cannot supply, `external` when a saved external
  * broker (kept or dropped) has no boot URL with the same scheme, host and path, and `external credentials`
  * when the saved URL carried credentials but the boot URL has none.
+ * An explicit `source_timestamp_mode` in the defaults (the template sets one) beats the saved mode;
+ * the saved mode covers a start whose boot template says nothing.
  * Unknown adapters restore from defaults alone.
  */
 export function restoreConfig(
@@ -175,6 +178,8 @@ export function restoreConfig(
   }
   if (missing.length > 0) return { missing };
   const config = { ...defaults, ...safe.config };
+  if (defaults["source_timestamp_mode"] !== undefined)
+    config["source_timestamp_mode"] = defaults["source_timestamp_mode"];
   if (useBootBroker) config["external"] = boot;
   for (const key of CLEARABLE_KEYS) {
     if (safe.config[key] === null) config[key] = undefined;

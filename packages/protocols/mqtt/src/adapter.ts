@@ -17,6 +17,7 @@ import {
   MQTTProtocolConfigSchema,
   ProtocolAdapterError,
   resolveSimEpochMs,
+  TimestampModeSchema,
   toError,
 } from "@miravo/shared";
 import type { PublishPacket } from "aedes";
@@ -88,7 +89,8 @@ type PublishMode = "embedded" | "external";
  *
  * Timestamp behavior:
  * - Incoming UNS timestamps are simulation seconds.
- * - Outgoing MQTT payload timestamps are sim-anchored epoch ms (`simSecondsToEpochMs`).
+ * - `simulation` mode publishes sim-anchored epoch ms (`simSecondsToEpochMs`).
+ * - `wall-clock` mode publishes the UTC time the engine stamped on each value, never a publish time.
  */
 class MQTTAdapter implements ProtocolAdapter {
   readonly name = "mqtt";
@@ -106,6 +108,7 @@ class MQTTAdapter implements ProtocolAdapter {
   #pendingSnapshot: AssetGraphSnapshot | null = null;
   #retain = false;
   #plainPayload = false;
+  #useWallClockTimestamps = false;
   #messagesPublished = 0;
   #messagesAttempted = 0;
   #messagesFiltered = 0;
@@ -279,6 +282,7 @@ class MQTTAdapter implements ProtocolAdapter {
       this.#publishMode = publishMode;
       this.#retain = mqttConfig.retain;
       this.#plainPayload = mqttConfig.payload === "plain";
+      this.#useWallClockTimestamps = mqttConfig.timestampMode === "wall-clock";
       this.#connected =
         publishMode === "embedded" ? embeddedBroker?.isReady === true : client?.connected === true;
       this.#messagesPublished = 0;
@@ -832,7 +836,7 @@ class MQTTAdapter implements ProtocolAdapter {
     }
     for (const [topic, value] of projected) {
       this.#pendingDeletes.delete(topic);
-      this.#pendingPublishes.set(topic, value);
+      this.#pendingPublishes.set(topic, this.#withCaptureTime(value));
     }
 
     // In no-bus mode, prune RBE cache for topics absent from this projection.
@@ -885,7 +889,7 @@ class MQTTAdapter implements ProtocolAdapter {
     if (!result) return;
 
     this.#pendingDeletes.delete(result.topic);
-    this.#pendingPublishes.set(result.topic, result.unsValue);
+    this.#pendingPublishes.set(result.topic, this.#withCaptureTime(result.unsValue));
 
     let topics = this.#assetTopics.get(mc.assetId);
     if (!topics) {
@@ -977,8 +981,20 @@ class MQTTAdapter implements ProtocolAdapter {
       );
     }
 
+    const timestampMode = TimestampModeSchema.default("simulation").safeParse(
+      (config as Record<string, unknown>)["source_timestamp_mode"],
+    );
+    if (!timestampMode.success) {
+      throw new ProtocolAdapterError(
+        this.name,
+        "Invalid MQTT source_timestamp_mode.",
+        "Set `settings.timestamp_mode` in the template to `simulation` or `wall-clock`.",
+      );
+    }
+
     return {
       ...parsed.data,
+      timestampMode: timestampMode.data,
       factoryName: templateBundleNameParse.data,
       host,
       drainBudget: parsed.data.drain_budget,
@@ -1132,12 +1148,23 @@ class MQTTAdapter implements ProtocolAdapter {
   #encodePayload(value: UNSValue): Buffer {
     return this.#plainPayload
       ? serializePlainPayload(value)
-      : serializePayload(value, this.#computeExternalTs(value.timestamp));
+      : serializePayload(
+          value,
+          this.#useWallClockTimestamps && value.observedAtMs !== undefined
+            ? value.observedAtMs
+            : this.#computeExternalTs(value.timestamp),
+        );
+  }
+
+  /** Wall-clock fallback for a value without an engine stamp: when the adapter first saw it. */
+  #withCaptureTime(value: Readonly<UNSValue>): Readonly<UNSValue> {
+    if (!this.#useWallClockTimestamps || value.observedAtMs !== undefined) return value;
+    return { ...value, observedAtMs: this.#dependencies.nowEpochMs() };
   }
 
   /**
    * Publishes one UNS value to one MQTT topic.
-   * Converts simulation seconds to sim-anchored epoch ms before serialization.
+   * The payload timestamp follows the configured timestamp mode.
    */
   #publish(client: MqttClient, topic: string, value: UNSValue): void {
     client.publish(topic, this.#encodePayload(value), { qos: 0, retain: this.#retain }, (error) => {

@@ -326,7 +326,7 @@ export interface UNSValue {
   readonly value: MemberScalar;
   /**
    * Deterministic simulation time in seconds (NOT wall-clock).
-   * Protocol adapters map this to **sim-anchored** Unix epoch ms via `simSecondsToEpochMs`
+   * In `simulation` mode, protocol adapters map this to **sim-anchored** Unix epoch ms via `simSecondsToEpochMs`
    * — see `docs/wiki/07-protocol-adapter-timestamps.md`.
    */
   readonly timestamp: number;
@@ -359,8 +359,8 @@ export type UNSSnapshot = ReadonlyMap<string, Readonly<UNSValue>>;
  * event bus "tick:complete" event and call onTick() with each snapshot.
  *
  * **Timestamps:** Any time value exposed to clients (JSON payloads, OPC UA
- * `Date` timestamps, etc.) MUST be **sim-anchored** Unix epoch milliseconds
- * (`simSecondsToEpochMs` from this package) — see
+ * `Date` timestamps, etc.) MUST be Unix epoch milliseconds in the shared timestamp mode:
+ * **sim-anchored** (`simSecondsToEpochMs` from this package) or the engine's `observedAtMs` — see
  * `docs/wiki/07-protocol-adapter-timestamps.md`. Adapters that do not surface time
  * (e.g. register-only Modbus) are exempt. Sparkplug uses actual UTC capture and
  * publication timestamps, as required by the Sparkplug specification.

@@ -13,6 +13,15 @@ import type { MqttMode, MqttRunOverrides } from "./types.ts";
 // Step 5: Adapter default config builders
 // ---------------------------------------------------------------------------
 
+/** The template's shared timestamp mode as adapter config; empty when the template sets none. */
+function timestampModeConfig(template: MiravoTemplate | undefined): {
+  readonly source_timestamp_mode?: "simulation" | "wall-clock";
+} {
+  const mode =
+    template?.settings?.timestamp_mode ?? template?.protocols?.opcua?.source_timestamp_mode;
+  return mode === undefined ? {} : { source_timestamp_mode: mode };
+}
+
 export function buildMQTTDefaultConfig(
   template: MiravoTemplate | undefined,
   portOverride: number | undefined,
@@ -81,6 +90,7 @@ export function buildMQTTDefaultConfig(
     ...(drainBudget !== undefined ? { drain_budget: drainBudget } : {}),
     ...(batchSize !== undefined ? { batch_size: batchSize } : {}),
     ...(brokerConcurrency !== undefined ? { broker_concurrency: brokerConcurrency } : {}),
+    ...timestampModeConfig(template),
   };
 }
 
@@ -105,9 +115,7 @@ export function buildOPCUADefaultConfig(
     factoryName: factoryName,
     ...(opcuaConfig?.buildInfo ? { buildInfo: opcuaConfig.buildInfo } : {}),
     ...(writeBudget !== undefined ? { write_budget: writeBudget } : {}),
-    ...(opcuaConfig?.source_timestamp_mode !== undefined
-      ? { source_timestamp_mode: opcuaConfig.source_timestamp_mode }
-      : {}),
+    ...timestampModeConfig(template),
   };
 }
 

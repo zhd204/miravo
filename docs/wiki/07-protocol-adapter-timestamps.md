@@ -3,7 +3,9 @@
 ## Rule
 
 - **UNS** `timestamp` = simulation time in **seconds** (internal only).
-- **MQTT JSON / default OPC UA wire timestamps** = **sim-anchored Unix epoch ms** (integer ms since `1970-01-01T00:00:00.000Z`).
+- **MQTT JSON and OPC UA wire timestamps** = Unix epoch ms from one shared mode: `simulation` (default) is **sim-anchored**, `wall-clock` is the engine's UTC stamp.
+
+Sim-anchored:
 
 ```text
 epochMs = engineStartedAtMs + simSeconds * 1000
@@ -19,18 +21,28 @@ Use **`simSecondsToEpochMs(engineStartedAtMs, simTimestampSeconds)`** from `@mir
 
 | Adapter | Exposes time? |
 | --- | --- |
-| MQTT | Yes: JSON `timestamp` |
-| OPC UA | Sim-anchored source timestamps by default. Wall-clock UTC capture is optional. |
+| MQTT | JSON `timestamp`, in the shared mode. `payload: plain` carries none. |
+| OPC UA | `SourceTimestamp`, in the shared mode |
 | Modbus | No: register image only |
 | Sparkplug | UTC wall-clock ms: payload publish time and metric capture time; never simulation time |
 
-## OPC UA wall-clock mode
+## Shared timestamp mode
 
-Set `protocols.opcua.source_timestamp_mode: wall-clock` in the template for live freshness and latency measurements. The engine reads UTC once per tick, after all substeps, and stamps every value that is new since the last tick (`observedAtMs` on published snapshots and deltas). The adapter publishes that stamp through deferred writes and first-time seeds, and uses its own clock only for a value with no stamp.
+`settings.timestamp_mode: simulation | wall-clock` applies to OPC UA and MQTT together. `protocols.opcua.source_timestamp_mode` is an alias that sets the same mode for both; different values in the two keys fail validation. The setting has no Zod default, so "not set" stays distinct from `simulation`. `timestampModeConfig()` in the CLI's `adapter-config.ts` resolves it and passes `source_timestamp_mode` to both adapters only when the template sets it.
+
+## Wall-clock mode
+
+Use it for live freshness and latency measurements at 1x. The engine reads UTC once per tick, after all substeps, and stamps every value that is new since the last tick (`observedAtMs` on published snapshots and deltas). Both adapters publish that stamp, so the same value carries an identical time on each: through deferred writes, first-time seeds, held publication, retained messages and reconnects. An adapter uses its own clock only for a value with no stamp.
 
 - An unchanged value keeps its original time, including one that changes and returns within a tick.
 - A change in value or quality, a member reset that changes the value, and a client write get a new time.
 - A sensor gap keeps the time it started; recovery gets a new one.
+
+Limits:
+
+- The mode corrects timestamps, not pace: late ticks still run the plant slower than real time. Compare engine uptime with simulation time to see it.
+- If the host clock steps backwards, so do the timestamps. Consumers that reject older samples drop data until it catches up.
+- Sparkplug stamps UTC when it builds each message, so it is close to these times but not identical.
 
 Simulation time still drives plant behavior and remains the default timestamp mode.
 

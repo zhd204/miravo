@@ -279,6 +279,12 @@ function refineMQTTProtocolConfig(
     });
 }
 
+/**
+ * Clock behind published OPC UA and MQTT timestamps: `simulation` follows simulated time,
+ * `wall-clock` publishes the UTC time the engine produced each value.
+ */
+const TimestampModeSchema = z.enum(["simulation", "wall-clock"]);
+
 /** MQTT broker configuration. Embedded and external are mutually exclusive. Lenient: adapters parse runtime config that carries extra keys. */
 const MQTTProtocolConfigSchema = refineMQTTProtocolConfig(MQTTProtocolConfigFieldsSchema);
 
@@ -296,8 +302,8 @@ const OPCUAProtocolConfigSchema = z
       .optional(),
     /** Max address space writes per drain cycle. Higher = more throughput per tick. @default 8192 */
     write_budget: z.number().int().min(512).max(65536).optional(),
-    /** Clock used for OPC UA SourceTimestamp. @default simulation */
-    source_timestamp_mode: z.enum(["simulation", "wall-clock"]).optional(),
+    /** Alias of `settings.timestamp_mode`; it applies to MQTT too. */
+    source_timestamp_mode: TimestampModeSchema.optional(),
   })
   .strict();
 
@@ -363,6 +369,11 @@ const SettingsSchema = z
      * Conditional triggers and `miravo inject` keep working.
      */
     random_faults: z.boolean().default(true),
+    /**
+     * Clock for OPC UA and MQTT timestamps, `simulation` when omitted. Deliberately no Zod default:
+     * restore must tell "not set" from an explicit `simulation`.
+     */
+    timestamp_mode: TimestampModeSchema.optional(),
     /** Optional seed for deterministic simulations. Omit for random behavior. */
     seed: z.number().int().optional(),
     /**
@@ -395,6 +406,15 @@ const MiravoTemplateSchema = z
   })
   .strict()
   .superRefine((template, ctx) => {
+    const mode = template.settings?.timestamp_mode;
+    const alias = template.protocols?.opcua?.source_timestamp_mode;
+    if (mode !== undefined && alias !== undefined && mode !== alias) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["settings", "timestamp_mode"],
+        message: `settings.timestamp_mode '${mode}' conflicts with protocols.opcua.source_timestamp_mode '${alias}'. Fix: keep settings.timestamp_mode, which covers OPC UA and MQTT, and remove protocols.opcua.source_timestamp_mode.`,
+      });
+    }
     const ids = new Set<string>();
     const stations = new Set<string>();
     template.areas.forEach((area, areaIndex) => {
@@ -544,4 +564,5 @@ export {
   S7ProtocolConfigSchema,
   SettingsSchema,
   TemplateLimitsSchema,
+  TimestampModeSchema,
 };

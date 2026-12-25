@@ -190,6 +190,29 @@ Une graine identique ne suffit pas pour comparer des exécutions dont les régla
 
 Chaque sous-pas évalue tous les assets : le coût CPU croît avec `n`. Pour de grands templates à grande vitesse, augmentez `max_step_s` pour échanger de la précision contre du débit.
 
+### Horodatages
+
+`settings.timestamp_mode` choisit l'horloge des horodatages source OPC UA et du `timestamp` JSON de MQTT :
+
+```yaml
+settings:
+  timestamp_mode: wall-clock
+```
+
+| Mode | L'horodatage indique | À utiliser pour |
+| --- | --- | --- |
+| `simulation` (par défaut) | Le temps simulé. Les ticks en retard et les pauses le décalent par rapport à l'heure UTC. | Les exécutions accélérées et la génération d'historique |
+| `wall-clock` | L'heure UTC à laquelle le simulateur a produit la valeur | La fraîcheur et la latence en direct, à vitesse 1× |
+
+En mode `wall-clock` :
+
+- OPC UA et MQTT portent des heures identiques pour une même valeur. Sparkplug horodate toujours en UTC au moment où il construit chaque message : ses heures sont proches, mais pas identiques.
+- Une valeur inchangée, retenue ou renvoyée garde son heure d'origine. Un changement de valeur ou de qualité en reçoit une nouvelle.
+- Les horodatages sont justes, mais pas la cadence : un ordinateur lent fait toujours tourner l'usine simulée plus lentement que le temps réel. Comparez la durée de fonctionnement du moteur au temps de simulation pour le constater.
+- Si l'horloge de l'ordinateur recule, les horodatages reculent aussi. Les clients qui refusent les mesures plus anciennes perdent des données jusqu'à ce que l'horloge rattrape son retard.
+
+`protocols.opcua.source_timestamp_mode` est un ancien alias. Il règle le même mode partagé et s'applique donc aussi à MQTT. Si vous définissez les deux clés, elles doivent être identiques.
+
 ## ID des assets
 
 Dans l'usine en marche, chaque ID d'asset commence par l'ID du template. Un `id: cnc-001` dans le template `smart-factory` tourne sous le nom `smart-factory-cnc-001`, et un id qui commence déjà par l'ID du template reste tel quel. Deux templates peuvent donc utiliser les mêmes ID et tourner côte à côte.
@@ -213,7 +236,7 @@ Dans l'usine en marche, chaque ID d'asset commence par l'ID du template. Un `id:
 | `pipes` | Liste facultative de raccordements physiques `{ from, to, medium }` que la simulation ne lie pas. Voir [Tuyaux et libellés](#declare-pipes). |
 | `protocols` | `mqtt`, `sparkplug`, `opcua`, `modbus`, `s7` |
 | `shifts` | Horaire hebdomadaire. Voir [Lignes de production](/fr/docs/core/production-lines). |
-| `settings` | `tick_interval_ms` (1000 par défaut, 10 ou plus), `max_step_s`, `max_substeps`, `time_multiplier` (1 par défaut, jusqu'à 1000), `random_faults` (`true` par défaut), `seed`, `overrun_threshold_multiplier`, `limits` |
+| `settings` | `tick_interval_ms` (1000 par défaut, 10 ou plus), `max_step_s`, `max_substeps`, `time_multiplier` (1 par défaut, jusqu'à 1000), `random_faults` (`true` par défaut), `timestamp_mode` (`simulation` par défaut), `seed`, `overrun_threshold_multiplier`, `limits` |
 | `settings.limits` | `max_members_per_model` (1000 par défaut) et `max_asset_count` (10000 par défaut). À augmenter pour de grands templates. |
 
 ### Pannes aléatoires

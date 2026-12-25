@@ -37,7 +37,7 @@ MiravoWorks/smart-factory/production/machining/cnc-001/spindle_speed_feedback
 {"value":7999.6368005619,"timestamp":1791170002313,"quality":"good","unit":"rpm","assetId":"cnc-001","model":"cnc-spindle","dataType":"Double"}
 ```
 
-`timestamp` est exprimé en millisecondes depuis l'époque Unix. `quality` vaut `good`, `uncertain` ou `bad`. `unit` apparaît si le tag a une unité. Retrouvez tous les topics avec `miravo adapter inspect mqtt` ou dans **Tags** dans la Console.
+`timestamp` est exprimé en millisecondes depuis l'époque Unix. Il suit le temps simulé par défaut ; réglez [`settings.timestamp_mode: wall-clock`](/fr/docs/core/templates#horodatages) pour l'heure UTC. `quality` vaut `good`, `uncertain` ou `bad`. `unit` apparaît si le tag a une unité. Retrouvez tous les topics avec `miravo adapter inspect mqtt` ou dans **Tags** dans la Console.
 
 <h2 id="verify-data-is-flowing">Valeurs en direct et valeurs retenues</h2>
 

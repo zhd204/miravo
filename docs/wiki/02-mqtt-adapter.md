@@ -19,7 +19,7 @@ Paths are relative to `packages/protocols/mqtt/src/`.
 ## Behavior contracts
 
 - **Retain and tombstones.** `retain` defaults to true so late subscribers get the last value of every tag, static members included. Removing an asset tombstones its retained topics (empty retained payload).
-- **Timestamps.** Wire `timestamp` is sim-anchored epoch ms (`engineStartedAtMs` captured at `start()`, mapped by `simSecondsToEpochMs()`); see `07-protocol-adapter-timestamps.md`.
+- **Timestamps.** Wire `timestamp` follows the shared mode: sim-anchored epoch ms (`simSecondsToEpochMs()`) by default, or the engine's UTC stamp (`observedAtMs`) in `wall-clock` mode, which is never a publish or reconnect time; see `07-protocol-adapter-timestamps.md`.
 - **Delta-driven publish.** With a full bus (`on`/`off`, checked by `isFullBus()`), the first tick seeds `#pendingPublishes` from a full projection (cold start), then `tick:complete` deltas are mapped with `projectMember()` using the graph from that same event and upserted latest-value-wins. The drain looks up each queued topic's latest value at dispatch, so a delayed batch skips removed topics and superseded values. Without `on`/`off` (bus emits errors only), every tick does a full projection that clears the queue first.
 - **Asset removal.** `asset:removed` clears pending publishes, RBE cache, topic mapping and projection caches for that asset. In no-bus mode the same pruning runs per snapshot. The RBE cache stores only `{ value, quality }`.
 - **Single flight.** `onTick()` never overlaps; concurrent ticks coalesce to the latest graph.

@@ -295,6 +295,7 @@ export {
   S7ProtocolConfigSchema,
   SettingsSchema,
   TemplateLimitsSchema,
+  TimestampModeSchema,
 } from "./schemas/template.ts";
 // Validation utilities
 export { extractParameterReferenceName, isRecord } from "./schemas/validation-utils.ts";

@@ -35,12 +35,11 @@ Utilisez `--opcua-port` ou `--opcua-host` pour modifier l'endpoint. Pour un clie
 Par défaut, les horodatages source OPC UA suivent le temps de simulation. Même à vitesse 1×, les retards dans les pas de simulation peuvent creuser un écart avec l’heure UTC. Pour mesurer la fraîcheur et la latence en temps réel, ajoutez ce réglage au template :
 
 ```yaml
-protocols:
-  opcua:
-    source_timestamp_mode: wall-clock
+settings:
+  timestamp_mode: wall-clock
 ```
 
-Miravo associe l’heure UTC à chaque valeur lorsque le simulateur la produit. La valeur conserve cet horodatage lors de la publication et des lectures ultérieures, et une valeur inchangée garde son heure d’origine. L’horloge de simulation régit toujours le modèle de l’usine et les horodatages MQTT.
+Miravo associe l’heure UTC à chaque valeur lorsque le simulateur la produit. La valeur conserve cet horodatage lors de la publication et des lectures ultérieures, et une valeur inchangée garde son heure d’origine. MQTT publie la même heure pour la même valeur. L’horloge de simulation régit toujours le modèle de l’usine. Voir [Horodatages](/fr/docs/core/templates#horodatages) pour les deux modes.
 
 ## Tags de la broche CNC
 

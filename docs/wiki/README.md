@@ -10,7 +10,7 @@ Architecture reference for contributors and agents: what each component does, it
 | [`04-cli.md`](04-cli.md)                                                               | CLI structure, start/detach/shutdown flow, Console and Litmus Edge integration notes, release. |
 | [`05-builtin-asset-models-and-templates.md`](05-builtin-asset-models-and-templates.md) | Built-in content index and content conventions.                                                |
 | [`06-admin-http-server.md`](06-admin-http-server.md)                                   | Admin routes, auth, WebSocket runtime sync.                                                    |
-| [`07-protocol-adapter-timestamps.md`](07-protocol-adapter-timestamps.md)               | Sim-anchored timestamp rule.                                                                   |
+| [`07-protocol-adapter-timestamps.md`](07-protocol-adapter-timestamps.md)               | Shared OPC UA and MQTT timestamp mode: sim-anchored or wall-clock UTC.                         |
 | [`08-web-deployment.md`](08-web-deployment.md)                                         | `packages/web` Cloudflare Pages deploy workflow, docs-page links.                        |
 | [`09-modbus-adapter.md`](09-modbus-adapter.md)                                         | Modbus register allocation, framing, exception policy.                                         |
 | [`11-sparkplug-adapter.md`](11-sparkplug-adapter.md) | Sparkplug B Edge Node, MQTT session, commands and UTC timestamps. |

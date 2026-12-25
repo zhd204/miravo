@@ -2,7 +2,7 @@
 
 The OPC UA adapter projects the asset graph into a typed OPC UA information model: one ObjectType per asset model, Variable vs Property semantics, engineering units, typed method nodes (executable when the model declares runtime behavior), access levels from the model schema. Built on `node-opcua` (pinned in `packages/protocols/opcua/package.json`).
 
-Diagrams: `docs/wiki/diagrams/07-opcua-adapter.md`. User docs: https://miravo.litmus.io/docs/core/protocols. Timestamps: `07-protocol-adapter-timestamps.md` (`simSecondsToEpochMs()` -> `Date` for source timestamps).
+Diagrams: `docs/wiki/diagrams/07-opcua-adapter.md`. User docs: https://miravo.litmus.io/docs/core/protocols. Timestamps: `07-protocol-adapter-timestamps.md` (source timestamps follow the shared mode: `simSecondsToEpochMs()` by default, the engine's UTC stamp in `wall-clock`).
 
 ## Modules
 

@@ -21,10 +21,10 @@ type MutableMQTTPayload = { -readonly [K in keyof MQTTPayload]: MQTTPayload[K] }
  * Undefined metadata keys are omitted so downstream consumers do not receive
  * placeholder fields.
  *
- * Wire `timestamp` is **sim-anchored** Unix epoch ms (see `docs/wiki/07-protocol-adapter-timestamps.md`).
+ * Wire `timestamp` is Unix epoch ms: sim-anchored, or the engine's UTC stamp in wall-clock mode (see `docs/wiki/07-protocol-adapter-timestamps.md`).
  *
  * @param entry       UNS value with simulation-relative timestamp.
- * @param externalTs  Sim-anchored epoch-ms timestamp for the wire payload
+ * @param externalTs  Epoch-ms timestamp for the wire payload
  *                    (replaces entry.timestamp which is simulation-relative).
  */
 function serializePayload(entry: UNSValue, externalTs: number): Buffer {

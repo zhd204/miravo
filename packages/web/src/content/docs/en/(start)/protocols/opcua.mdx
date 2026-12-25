@@ -35,12 +35,11 @@ Use `--opcua-port` or `--opcua-host` to change the endpoint. For a client on ano
 OPC UA source timestamps follow simulation time by default. At 1× speed, delayed ticks can still make these timestamps fall behind UTC. For live freshness and latency measurements, set this in the template:
 
 ```yaml
-protocols:
-  opcua:
-    source_timestamp_mode: wall-clock
+settings:
+  timestamp_mode: wall-clock
 ```
 
-Miravo stamps each value with UTC when the simulator produces it. The timestamp stays with the value through publishing and subsequent reads, and an unchanged value keeps its original time. The simulation clock still drives the factory model and MQTT timestamps.
+Miravo stamps each value with UTC when the simulator produces it. The timestamp stays with the value through publishing and subsequent reads, and an unchanged value keeps its original time. MQTT publishes the same time for the same value. The simulation clock still drives the factory model. See [Timestamps](/docs/core/templates#timestamps) for both modes.
 
 ## CNC spindle tags
 

@@ -72,6 +72,7 @@ class UNSProjection {
         value: memberValue.value,
         timestamp: memberValue.timestamp,
         quality: memberValue.quality,
+        observedAtMs: memberValue.observedAtMs,
         metadata: this.#getCachedMetadata(node, memberName, def),
       });
     }
@@ -87,6 +88,7 @@ class UNSProjection {
         value: memberValue.value,
         timestamp: memberValue.timestamp,
         quality: memberValue.quality,
+        observedAtMs: memberValue.observedAtMs,
         metadata: this.#getCachedMetadata(node, memberName, def),
       });
     }
@@ -181,6 +183,7 @@ class UNSProjection {
         value,
         timestamp: memberValue.timestamp,
         quality,
+        observedAtMs: memberValue.observedAtMs,
         metadata,
       },
     };

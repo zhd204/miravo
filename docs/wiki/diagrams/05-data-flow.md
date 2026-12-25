@@ -120,10 +120,10 @@ flowchart LR
     SERIAL --> MQTTMSG["MQTT payload"]
     MQTTMSG --> FLAT["Flat JSON: value, timestamp, quality, unit, assetId, assetType"]
 
-    SERIAL --> TS["Timestamp: engineStartEpochMs + simSeconds * 1000"]
+    SERIAL --> TS["Timestamp: engineStartEpochMs + simSeconds * 1000 (simulation) or the engine UTC stamp (wall-clock)"]
 ```
 
-Sparkplug payload and metric timestamps use UTC wall-clock milliseconds. JSON timestamps use the simulation-time anchor shown above. See [Sparkplug adapter](../11-sparkplug-adapter.md).
+Sparkplug payload and metric timestamps use UTC wall-clock milliseconds. MQTT JSON and OPC UA timestamps share the mode shown above. See [Sparkplug adapter](../11-sparkplug-adapter.md).
 
 ## Asset Lifecycle
 

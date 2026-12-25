@@ -190,6 +190,29 @@ Matching seeds alone do not make runs with different `--speed` or `--tick` setti
 
 Each substep evaluates every asset, so CPU cost grows with `n`. For large templates at high speed, raise `max_step_s` to trade accuracy for throughput.
 
+### Timestamps
+
+`settings.timestamp_mode` sets the clock behind OPC UA source timestamps and the MQTT JSON `timestamp`:
+
+```yaml
+settings:
+  timestamp_mode: wall-clock
+```
+
+| Mode | Timestamps show | Use it for |
+| --- | --- | --- |
+| `simulation` (default) | Simulated time. Late ticks and pauses make it fall behind UTC. | Accelerated runs and generated history |
+| `wall-clock` | The UTC time the simulator produced the value | Live freshness and latency at 1× speed |
+
+In `wall-clock` mode:
+
+- OPC UA and MQTT carry identical times for the same value. Sparkplug always stamps UTC when it builds each message, so its times are close but not identical.
+- An unchanged, retained or resent value keeps its original time. A change in value or quality gets a new one.
+- The timestamps are correct, but the pace is not: a slow computer still runs the simulated factory slower than real time. Compare engine uptime with simulation time to see it.
+- If the computer's clock steps backwards, so do the timestamps. Consumers that reject older samples drop data until the clock catches up.
+
+`protocols.opcua.source_timestamp_mode` is an older alias. It sets the same shared mode, so it applies to MQTT too. If you set both keys, they must match.
+
 ## Asset ids
 
 In the running factory, every asset id starts with the template id. An `id: cnc-001` in the `smart-factory` template runs as `smart-factory-cnc-001`, and an id that already starts with the template id is kept as written. Two templates can therefore use the same ids and run side by side.
@@ -213,7 +236,7 @@ In the running factory, every asset id starts with the template id. An `id: cnc-
 | `pipes` | Optional list of `{ from, to, medium }` physical connections the simulation does not bind. See [Pipes and display names](#declare-pipes). |
 | `protocols` | `mqtt`, `sparkplug`, `opcua`, `modbus`, `s7` |
 | `shifts` | Weekly schedule. See [Production lines](/docs/core/production-lines). |
-| `settings` | `tick_interval_ms` (default 1000, 10 or more), `max_step_s`, `max_substeps`, `time_multiplier` (default 1, up to 1000), `random_faults` (default `true`), `seed`, `overrun_threshold_multiplier`, `limits` |
+| `settings` | `tick_interval_ms` (default 1000, 10 or more), `max_step_s`, `max_substeps`, `time_multiplier` (default 1, up to 1000), `random_faults` (default `true`), `timestamp_mode` (default `simulation`), `seed`, `overrun_threshold_multiplier`, `limits` |
 | `settings.limits` | `max_members_per_model` (default 1000) and `max_asset_count` (default 10000). Raise them for large templates. |
 
 ### Random faults

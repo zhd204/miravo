@@ -400,6 +400,7 @@ function createEngine(options: EngineOptions): Engine {
     adapterRegistry,
     templateMetadata,
     getEngineState: () => engineState,
+    getTimeMultiplier: () => scheduler.getTimeMultiplier(),
   });
 
   function getCommandExecutorDeps(): CommandExecutorDeps {
@@ -497,6 +498,7 @@ function createEngine(options: EngineOptions): Engine {
         config: `seed=${seed}`,
         assetCount: runtime.getAssetCount(),
       });
+      adapterMgr.warnDistortedTimestamps();
     })().finally(() => {
       startPromise = null;
     });

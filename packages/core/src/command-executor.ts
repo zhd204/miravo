@@ -285,6 +285,7 @@ export async function executeCommand(
     }
 
     case "setSpeed": {
+      const previous = scheduler.getTimeMultiplier();
       try {
         scheduler.setTimeMultiplier(command.multiplier);
       } catch (err) {
@@ -293,6 +294,7 @@ export async function executeCommand(
           err instanceof Error ? err.message : String(err),
         );
       }
+      if (command.multiplier !== previous) adapterManager.warnDistortedTimestamps();
       return ok(`Time multiplier set to ${command.multiplier}x.`);
     }
 

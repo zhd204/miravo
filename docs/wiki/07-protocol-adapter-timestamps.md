@@ -41,6 +41,7 @@ Use it for live freshness and latency measurements at 1x. The engine reads UTC o
 Limits:
 
 - The mode corrects timestamps, not pace: late ticks still run the plant slower than real time. Compare engine uptime with simulation time to see it.
+- At any speed other than 1x, rates and durations look wrong. The engine emits one `engine:warn` (context `timestamp-mode`) at start, when speed changes to another value, and when a wall-clock adapter is enabled; it never blocks the speed or switches mode.
 - If the host clock steps backwards, so do the timestamps. Consumers that reject older samples drop data until it catches up.
 - Sparkplug stamps UTC when it builds each message, so it is close to these times but not identical.
 

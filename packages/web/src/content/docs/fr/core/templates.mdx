@@ -209,6 +209,7 @@ En mode `wall-clock` :
 - OPC UA et MQTT portent des heures identiques pour une même valeur. Sparkplug horodate toujours en UTC au moment où il construit chaque message : ses heures sont proches, mais pas identiques.
 - Une valeur inchangée, retenue ou renvoyée garde son heure d'origine. Un changement de valeur ou de qualité en reçoit une nouvelle.
 - Les horodatages sont justes, mais pas la cadence : un ordinateur lent fait toujours tourner l'usine simulée plus lentement que le temps réel. Comparez la durée de fonctionnement du moteur au temps de simulation pour le constater.
+- À une vitesse autre que 1×, les variations et les durées paraissent trop rapides ou trop lentes. Miravo affiche un avertissement au démarrage, lors d'un changement de vitesse et à l'activation d'un adaptateur, mais continue de tourner. Revenez à la vitesse 1 ou utilisez `simulation`.
 - Si l'horloge de l'ordinateur recule, les horodatages reculent aussi. Les clients qui refusent les mesures plus anciennes perdent des données jusqu'à ce que l'horloge rattrape son retard.
 
 `protocols.opcua.source_timestamp_mode` est un ancien alias. Il règle le même mode partagé et s'applique donc aussi à MQTT. Si vous définissez les deux clés, elles doivent être identiques.

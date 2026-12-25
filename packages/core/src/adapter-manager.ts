@@ -63,6 +63,7 @@ interface AdapterManagerDeps {
   readonly adapterRegistry: Map<string, AdapterRegistryEntry>;
   readonly templateMetadata?: { readonly name: string; readonly path: string } | undefined;
   getEngineState(): string;
+  getTimeMultiplier(): number;
 }
 
 export interface AdapterManager {
@@ -81,11 +82,32 @@ export interface AdapterManager {
   getAvailableAdapters(): readonly AvailableAdapter[];
   getAdapterIntrospection(name: string): Record<string, unknown> | null;
   getManifest(): Manifest;
+  /** Warn once when an enabled adapter publishes UTC timestamps while speed is not 1x. */
+  warnDistortedTimestamps(): void;
   stopAll(): Promise<void>;
 }
 
 export function createAdapterManager(deps: AdapterManagerDeps): AdapterManager {
   const { bus, graph, adapters, adapterRegistry, templateMetadata, getEngineState } = deps;
+
+  function publishesWallClock(name: string): boolean {
+    const entry = adapterRegistry.get(name);
+    return (
+      (name === "opcua" || name === "mqtt") &&
+      entry?.enabled === true &&
+      entry.activeConfig?.["source_timestamp_mode"] === "wall-clock"
+    );
+  }
+
+  function warnDistortedTimestamps(): void {
+    const speed = deps.getTimeMultiplier();
+    if (speed === 1 || ![...adapterRegistry.keys()].some(publishesWallClock)) return;
+    const effect = speed > 1 ? `${speed}x too fast` : `too slow (${speed}x real speed)`;
+    bus.emit("engine:warn", {
+      message: `Timestamps are UTC but the simulation runs at ${speed}x, so rates and durations will look ${effect}. Set speed to 1, or set settings.timestamp_mode: simulation in the template.`,
+      context: "timestamp-mode",
+    });
+  }
 
   /**
    * Register a protocol adapter.
@@ -266,6 +288,8 @@ export function createAdapterManager(deps: AdapterManagerDeps): AdapterManager {
       entry.enabled = true;
       registerAdapter(result.adapter);
       bus.emit("adapter:enabled", { name, endpoint: result.endpoint });
+      // Before the engine runs, start() sends one warning for all adapters.
+      if (getEngineState() !== "idle" && publishesWallClock(name)) warnDistortedTimestamps();
       return {
         success: true,
         command: "enableAdapter",
@@ -464,6 +488,7 @@ export function createAdapterManager(deps: AdapterManagerDeps): AdapterManager {
     getAvailableAdapters,
     getAdapterIntrospection,
     getManifest,
+    warnDistortedTimestamps,
     stopAll,
   };
 }

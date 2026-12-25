@@ -209,6 +209,7 @@ In `wall-clock` mode:
 - OPC UA and MQTT carry identical times for the same value. Sparkplug always stamps UTC when it builds each message, so its times are close but not identical.
 - An unchanged, retained or resent value keeps its original time. A change in value or quality gets a new one.
 - The timestamps are correct, but the pace is not: a slow computer still runs the simulated factory slower than real time. Compare engine uptime with simulation time to see it.
+- Away from 1× speed, rates and durations look too fast or too slow. Miravo warns when it starts, when you change speed and when you enable an adapter, but keeps running. Set speed to 1 or use `simulation`.
 - If the computer's clock steps backwards, so do the timestamps. Consumers that reject older samples drop data until the clock catches up.
 
 `protocols.opcua.source_timestamp_mode` is an older alias. It sets the same shared mode, so it applies to MQTT too. If you set both keys, they must match.

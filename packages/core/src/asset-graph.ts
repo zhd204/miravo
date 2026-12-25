@@ -91,12 +91,14 @@ class AssetGraph {
    *
    * Parameters are shared by reference because TwinRuntime uses copy-on-write
    * semantics — `setParameter` replaces the entire object, never mutates in place.
+   *
+   * @param published Stamped member values per asset, used in place of the live ones.
    */
-  snapshot(): AssetGraphSnapshot {
+  snapshot(published?: ReadonlyMap<string, ReadonlyMap<string, MemberValue>>): AssetGraphSnapshot {
     const assets = new Map<string, AssetNodeSnapshot>();
 
     for (const [id, node] of this.#nodes) {
-      const membersCopy = new Map(node.members);
+      const membersCopy = published?.get(id) ?? new Map(node.members);
       const faultsCopy = node.activeFaults.size === 0 ? EMPTY_FAULTS : new Set(node.activeFaults);
       const snap: AssetNodeSnapshot = {
         id: node.id,

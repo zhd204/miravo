@@ -81,7 +81,7 @@ class WSHub {
           revision: this.#nextRevision(),
           tick: evt.tick,
           simulationTime: evt.simulationTime,
-          delta: evt.delta.memberChanged,
+          delta: evt.delta.memberChanged.map(({ observedAtMs: _internal, ...change }) => change),
           assetCount: evt.graph.assets.size,
           lines: this.#snapshotSource.getLines() as Extract<
             WSMessage,

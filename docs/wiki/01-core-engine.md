@@ -210,11 +210,11 @@ Template `settings.random_faults` (default `true`): when `false`, fault triggers
 ## Invariants
 
 1. Member map order = processing order. Same-substep `input.member` references to later members are rejected by `compileModel()`; `previous_member` is the exception.
-2. Never use `Math.random()` or `Date.now()`. Randomness via `SeededRNG`; time is `simulationTime`.
+2. Never use `Math.random()` or `Date.now()` in simulation logic. Randomness via `SeededRNG`; time is `simulationTime`. The scheduler reads UTC once per tick (injectable `nowEpochMs`) only to stamp published values.
 3. RNG fork order matters: different spawn order = different child RNGs = different factory.
 4. Zod schema is the type source of truth. Never define types separately.
 5. `AssetGraph` is the single source of truth for member values.
-6. `tick:complete` carries `graph` (structure, seeding) and `delta` (only members whose value or quality changed; timestamp-only refreshes produce no entry).
+6. `tick:complete` carries `graph` (structure, seeding) and `delta` (only members whose value or quality changed; timestamp-only refreshes produce no entry). Both carry `observedAtMs`, the UTC time each value was produced (`stampMembers()`); live `AssetNode` records, saved state, `/state` and the WebSocket never do.
 7. `writeMemberValue()` is the canonical write. It compares value against `previousMembers` (catches out-of-band writes) and quality against `node.members` (only the scheduler changes quality); unchanged writes keep the existing `MemberValue` and timestamp.
 8. Snapshots are immutable by contract. `memberDefs`/`methodDefs` pass by reference; `AssetNode.parameters` is `Readonly` and copy-on-write (`setParameter` replaces the object), so snapshots share it without per-tick cloning. Fault-free assets share a frozen `EMPTY_FAULTS`. The scheduler reuses per-asset `previousMembers` and one `inTickMemberValues` map (cleared between assets) to avoid cross-asset leakage. `previousMembers` is excluded from snapshots.
 9. Parameters are snapshotted once per tick so all members see one parameter set.

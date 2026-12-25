@@ -26,7 +26,13 @@ export interface SchedulerOptions {
    * @default 1.5
    */
   readonly overrunThresholdMultiplier?: number | undefined;
+  /** UTC clock in epoch ms, read once per tick. @default Date.now */
+  readonly nowEpochMs?: (() => number) | undefined;
 }
+
+type MemberValuesByAsset = ReadonlyMap<string, ReadonlyMap<string, MemberValue>>;
+/** Live nodes or published snapshots. */
+type AssetMembers = ReadonlyMap<string, { readonly members: ReadonlyMap<string, MemberValue> }>;
 
 export interface AssetEvaluationOptions {
   readonly tick: number;
@@ -253,10 +259,41 @@ export function evaluateBoundMemberValue(
   }
 }
 
+/**
+ * Copy every asset's members with the UTC time each value was produced. A member whose value and
+ * quality match the published ones keeps its published time, unless it was written between ticks.
+ * Live records stay unstamped, so a copied record can never carry an old time onto a new value.
+ */
+export function stampMembers(
+  assets: AssetMembers,
+  published: MemberValuesByAsset | null,
+  written: ReadonlyMap<string, ReadonlySet<string>> | undefined,
+  nowMs: number,
+): MemberValuesByAsset {
+  const stamped = new Map<string, ReadonlyMap<string, MemberValue>>();
+  for (const [assetId, node] of assets) {
+    const before = published?.get(assetId);
+    const writtenMembers = written?.get(assetId);
+    const members = new Map<string, MemberValue>();
+    for (const [name, live] of node.members) {
+      const prior = before?.get(name);
+      const unchanged =
+        prior !== undefined &&
+        prior.value === live.value &&
+        prior.quality === live.quality &&
+        !writtenMembers?.has(name);
+      if (unchanged && prior.timestamp === live.timestamp) members.set(name, prior);
+      else members.set(name, { ...live, observedAtMs: unchanged ? prior.observedAtMs : nowMs });
+    }
+    stamped.set(assetId, members);
+  }
+  return stamped;
+}
+
 /** Compare the final substep snapshot with the start of the wall tick. */
 export function collectFinalDelta(
-  assets: ReadonlyMap<string, AssetNode>,
-  startValues: ReadonlyMap<string, ReadonlyMap<string, MemberValue>>,
+  assets: AssetMembers,
+  startValues: MemberValuesByAsset,
   delta: MemberChanged[],
   forced: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): void {
@@ -283,8 +320,8 @@ export function collectFinalDelta(
  * rejected write be corrected even when the tick restores the published value.
  */
 export function collectWrittenSincePublish(
-  assets: ReadonlyMap<string, AssetNode>,
-  published: ReadonlyMap<string, ReadonlyMap<string, MemberValue>>,
+  assets: AssetMembers,
+  published: MemberValuesByAsset,
 ): Map<string, Set<string>> {
   const written = new Map<string, Set<string>>();
   const changes: MemberChanged[] = [];

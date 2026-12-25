@@ -1,7 +1,7 @@
 import type { MemberChanged, MemberValue } from "@miravo/shared";
 import { MiravoError } from "@miravo/shared";
 import { evaluateAsset } from "./asset-evaluator.ts";
-import type { AssetGraph, AssetNode } from "./asset-graph.ts";
+import type { AssetGraph } from "./asset-graph.ts";
 import type { EventBus, MiravoEvents } from "./event-bus.ts";
 import { NO_PORTS, resolveInputPorts, snapshotInputPorts } from "./input-ports.ts";
 import type { CompiledModel } from "./model-compiler.ts";
@@ -17,6 +17,7 @@ import {
   collectFinalDelta,
   collectGeneratorTree,
   collectWrittenSincePublish,
+  stampMembers,
   validateSchedulerOptions,
 } from "./scheduler-helpers.ts";
 
@@ -67,18 +68,14 @@ const DEFAULT_OVERRUN_THRESHOLD_MULTIPLIER = 1.5;
  *    (generate → lifecycle → fault → process store → observe → clamp → write)
  *    before the next member begins.
  * 3. Store previousMembers (observed) and previousProcessValues (process truth)
- * 4. Create graph snapshot and emit "tick:complete"
+ * 4. Read the UTC clock once and stamp every value that is new since the last tick
+ * 5. Create graph snapshot and emit "tick:complete"
  *
- * Timestamps written to members use simulationTime (deterministic), not wall-clock time.
+ * A member's `timestamp` is simulationTime (deterministic). Its `observedAtMs`, present only on
+ * published snapshots and deltas, is the UTC capture time.
  */
 const CIRCUIT_BREAKER_THRESHOLD = 5;
 const PAUSE_TARGET_EPSILON_S = 1e-9;
-
-function snapshotMembers(
-  assets: ReadonlyMap<string, AssetNode>,
-): ReadonlyMap<string, ReadonlyMap<string, MemberValue>> {
-  return new Map(Array.from(assets, ([id, node]) => [id, new Map(node.members)] as const));
-}
 
 class Scheduler {
   #tickCount = 0;
@@ -97,6 +94,7 @@ class Scheduler {
   >();
 
   readonly #overrunThreshold: number;
+  readonly #nowEpochMs: () => number;
   #bootstrapAssetCreatedHandler: ((evt: MiravoEvents["asset:created"]) => void) | null = null;
   #assetCreatedHandler: ((evt: MiravoEvents["asset:created"]) => void) | null = null;
 
@@ -110,6 +108,7 @@ class Scheduler {
   ) {
     validateSchedulerOptions(options);
     this.#timeMultiplier = options.timeMultiplier;
+    this.#nowEpochMs = options.nowEpochMs ?? Date.now;
     this.#overrunThreshold =
       options.tickIntervalMs *
       (options.overrunThresholdMultiplier ?? DEFAULT_OVERRUN_THRESHOLD_MULTIPLIER);
@@ -201,10 +200,15 @@ class Scheduler {
       for (const [assetId, result] of results) this.#recordEvaluationResult(assetId, result);
     }
     delta.length = 0;
-    collectFinalDelta(this.runtime.getAssets(), baseline, delta, written);
-    this.#published = snapshotMembers(this.runtime.getAssets());
-
-    const graphSnapshot = this.graph.snapshot();
+    const published = stampMembers(
+      this.runtime.getAssets(),
+      this.#published,
+      written,
+      this.#nowEpochMs(),
+    );
+    this.#published = published;
+    const graphSnapshot = this.graph.snapshot(published);
+    collectFinalDelta(graphSnapshot.assets, baseline, delta, written);
     this.bus.emit("tick:complete", {
       tick: this.#tickCount,
       simulationTime: this.#simulationTime,

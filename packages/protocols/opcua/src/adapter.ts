@@ -52,7 +52,7 @@ interface OPCUAEngine extends OPCUAMethodInvoker {
   readonly runtime?: OPCUAMemberWriter;
 }
 
-/** Supplies the wall clock used for the simulation anchor and sample capture. */
+/** Supplies the wall clock used for the simulation anchor and for values without an engine stamp. */
 interface OPCUAAdapterDependencies {
   readonly nowEpochMs: () => number;
 }
@@ -92,7 +92,7 @@ const OPCUAAdapterConfigSchema = z.object({
  * within a bounded write budget per cycle.
  *
  * OPC UA source timestamps default to simulation time mapped to the adapter's
- * startup epoch. Wall-clock mode captures UTC when the adapter receives a tick.
+ * startup epoch. Wall-clock mode publishes the UTC time the engine stamped on each value.
  */
 class OPCUAAdapter implements ProtocolAdapter {
   readonly name = "opcua";
@@ -111,7 +111,7 @@ class OPCUAAdapter implements ProtocolAdapter {
   #state: AdapterState = "stopped";
   #stopPromise: Promise<void> | null = null;
 
-  #pendingSnapshot: { graph: AssetGraphSnapshot; observedAtMs: number | undefined } | null = null;
+  #pendingSnapshot: AssetGraphSnapshot | null = null;
   #drainPromise: Promise<void> | null = null;
   #scopedAssetIds: Set<string> | null = null;
 
@@ -142,7 +142,9 @@ class OPCUAAdapter implements ProtocolAdapter {
     this.#dependencies = {
       nowEpochMs: dependencies?.nowEpochMs ?? DEFAULT_OPCUA_DEPENDENCIES.nowEpochMs,
     };
-    this.#writeQueue = new OpcuaWriteQueue(bus, (simTs) => this.#computeExternalTs(simTs));
+    this.#writeQueue = new OpcuaWriteQueue(bus, (timestamp, observedAtMs) =>
+      this.#sourceTimeMs(timestamp, observedAtMs),
+    );
   }
 
   /**
@@ -291,10 +293,7 @@ class OPCUAAdapter implements ProtocolAdapter {
   async onTick(graph: AssetGraphSnapshot): Promise<void> {
     if (this.#state !== "running") return;
 
-    this.#pendingSnapshot = {
-      graph,
-      observedAtMs: this.#useWallClockTimestamps ? this.#dependencies.nowEpochMs() : undefined,
-    };
+    this.#pendingSnapshot = graph;
     if (this.#drainPromise) {
       await this.#drainPromise;
       return;
@@ -421,7 +420,6 @@ class OPCUAAdapter implements ProtocolAdapter {
 
   #handleTickComplete(graph: AssetGraphSnapshot, delta: AssetGraphDelta): void {
     if (this.#state !== "running") return;
-    const observedAtMs = this.#useWallClockTimestamps ? this.#dependencies.nowEpochMs() : undefined;
     for (const mc of delta.memberChanged) {
       const node = graph.assets.get(mc.assetId);
       if (node !== undefined && !isInOpcuaScope(node)) {
@@ -434,7 +432,12 @@ class OPCUAAdapter implements ProtocolAdapter {
       ) {
         continue;
       }
-      this.#writeQueue.upsertWrite(mc, observedAtMs);
+      this.#writeQueue.upsertWrite(
+        mc,
+        this.#useWallClockTimestamps
+          ? (mc.observedAtMs ?? this.#dependencies.nowEpochMs())
+          : undefined,
+      );
     }
   }
 
@@ -443,11 +446,11 @@ class OPCUAAdapter implements ProtocolAdapter {
       const pending = this.#pendingSnapshot;
       if (!pending) return;
       this.#pendingSnapshot = null;
-      await this.#processGraph(pending.graph, pending.observedAtMs);
+      await this.#processGraph(pending);
     }
   }
 
-  async #processGraph(graph: AssetGraphSnapshot, observedAtMs: number | undefined): Promise<void> {
+  async #processGraph(graph: AssetGraphSnapshot): Promise<void> {
     const manager = this.#addressSpaceManager;
     if (!manager || this.#state !== "running") {
       return;
@@ -475,7 +478,7 @@ class OPCUAAdapter implements ProtocolAdapter {
             node.methodDefs,
           );
 
-          this.#writeQueue.upsertSeed(node.id, observedAtMs);
+          this.#writeQueue.upsertSeed(node.id);
 
           if (performance.now() - startMs > CREATION_TIME_BUDGET_MS) {
             budgetExhausted = true;
@@ -540,7 +543,8 @@ class OPCUAAdapter implements ProtocolAdapter {
     this.#scopedAssetIds?.delete(event.id);
   }
 
-  #computeExternalTs(simTimestampSeconds: number): number {
+  #sourceTimeMs(simTimestampSeconds: number, observedAtMs: number | undefined): number {
+    if (this.#useWallClockTimestamps) return observedAtMs ?? this.#dependencies.nowEpochMs();
     return resolveSimEpochMs(
       this.#engineStartedAtMs,
       simTimestampSeconds,

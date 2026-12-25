@@ -13,12 +13,12 @@ flowchart LR
     SDK --> G["Empty AddressSpace"]
     G --> H["AddressSpaceManager + method invoker"]
 
-    TICK["Engine tick loop"] --> I["OPCUAAdapter.onTick(graph): record initial value capture time in wall-clock mode"]
+    TICK["Engine tick loop: stamp new values with one UTC capture"] --> I["OPCUAAdapter.onTick(graph)"]
     I --> J["registerObjectType(assetType)"]
     I --> K["createTypedAsset + seed initial values"]
 
     O["EventBus"] -->|"tick:complete { delta }"| TC["#handleTickComplete: upsert delta → pendingWrites"]
-    TC --> DL["Drain loop: apply pending values and their captured source times within write budget"]
+    TC --> DL["Drain loop: apply pending values and their engine-stamped source times within write budget"]
     DL --> L["updateMemberValue(id, memberName, variant, quality, sourceTimestamp)"]
 
     CALL["OPC UA client method call"] --> M["Bound method handler"]

@@ -206,8 +206,11 @@ export interface MethodDefinition {
 
 export interface MemberValue {
   readonly value: MemberScalar;
+  /** Simulation time in seconds. */
   readonly timestamp: number;
   readonly quality: "good" | "bad" | "uncertain";
+  /** UTC epoch ms when the engine produced this value. Set on published values only. */
+  readonly observedAtMs?: number | undefined;
 }
 
 export interface MemberDefinition {
@@ -254,6 +257,8 @@ export interface MemberChanged {
   readonly quality: "good" | "bad" | "uncertain";
   /** Frozen observation timestamp (e.g., during sensor gap). Undefined = use current simulation time. */
   readonly timestamp?: number | undefined;
+  /** UTC epoch ms when the engine produced this value. Internal: never sent to the console. */
+  readonly observedAtMs?: number | undefined;
 }
 
 /** Compact diff of member-level changes produced by the scheduler each tick. */
@@ -326,6 +331,8 @@ export interface UNSValue {
    */
   readonly timestamp: number;
   readonly quality: "good" | "bad" | "uncertain";
+  /** UTC epoch ms when the engine produced this value. */
+  readonly observedAtMs?: number | undefined;
   readonly metadata?:
     | {
         readonly unit?: string | undefined;

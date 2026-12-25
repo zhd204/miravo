@@ -597,7 +597,18 @@ describe("ws-hub resync contract", () => {
         tick: 7,
         simulationTime: 7,
         graph: { assets: new Map() },
-        delta: { memberChanged: [] },
+        delta: {
+          memberChanged: [
+            {
+              assetId: "p1",
+              memberName: "rpm",
+              value: 1,
+              quality: "good",
+              timestamp: 7,
+              observedAtMs: 1_700_000_000_000,
+            },
+          ],
+        },
       });
 
       expect(parseMessages(client.messages)).toEqual([
@@ -606,7 +617,7 @@ describe("ws-hub resync contract", () => {
           revision: 2,
           tick: 7,
           simulationTime: 7,
-          delta: [],
+          delta: [{ assetId: "p1", memberName: "rpm", value: 1, quality: "good", timestamp: 7 }],
           assetCount: 0,
           lines,
           timeMultiplier: 4,

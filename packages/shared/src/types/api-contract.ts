@@ -248,7 +248,7 @@ export type WSMessage =
       readonly revision: number;
       readonly tick: number;
       readonly simulationTime: number;
-      readonly delta: readonly MemberChanged[];
+      readonly delta: readonly Omit<MemberChanged, "observedAtMs">[];
       readonly assetCount: number;
       readonly lines: NonNullable<EngineStateSnapshot["lines"]>;
       readonly timeMultiplier: number;

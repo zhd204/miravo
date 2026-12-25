@@ -90,6 +90,8 @@ interface EngineOptions {
    * deployments where generator evaluation legitimately takes longer.
    */
   readonly overrunThresholdMultiplier?: number | undefined;
+  /** UTC clock in epoch ms used to stamp values. Tests inject it. @default Date.now */
+  readonly nowEpochMs?: (() => number) | undefined;
   readonly templateMetadata?: {
     readonly name: string;
     readonly path: string;
@@ -229,6 +231,7 @@ function createEngine(options: EngineOptions): Engine {
       maxStepS: options.maxStepS,
       maxSubsteps: options.maxSubsteps,
       overrunThresholdMultiplier,
+      nowEpochMs: options.nowEpochMs,
     },
     runtime,
     graph,

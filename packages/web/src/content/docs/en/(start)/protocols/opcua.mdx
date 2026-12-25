@@ -40,7 +40,7 @@ protocols:
     source_timestamp_mode: wall-clock
 ```
 
-The adapter stamps each sample with UTC when it receives the simulation update. The timestamp stays with the sample through publishing and subsequent reads. The simulation clock still drives the factory model and MQTT timestamps.
+Miravo stamps each value with UTC when the simulator produces it. The timestamp stays with the value through publishing and subsequent reads, and an unchanged value keeps its original time. The simulation clock still drives the factory model and MQTT timestamps.
 
 ## CNC spindle tags
 

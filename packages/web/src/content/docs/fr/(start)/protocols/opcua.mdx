@@ -40,7 +40,7 @@ protocols:
     source_timestamp_mode: wall-clock
 ```
 
-L’adaptateur associe l’heure UTC à chaque échantillon lorsqu’il reçoit la mise à jour de simulation. L’échantillon conserve cet horodatage lors de la publication et des lectures ultérieures. L’horloge de simulation régit toujours le modèle de l’usine et les horodatages MQTT.
+Miravo associe l’heure UTC à chaque valeur lorsque le simulateur la produit. La valeur conserve cet horodatage lors de la publication et des lectures ultérieures, et une valeur inchangée garde son heure d’origine. L’horloge de simulation régit toujours le modèle de l’usine et les horodatages MQTT.
 
 ## Tags de la broche CNC
 

@@ -196,6 +196,7 @@ function createTestSnapshot(
     readonly path: string;
     readonly value: number | string | boolean;
     readonly timestamp?: number;
+    readonly observedAtMs?: number;
     readonly quality?: "good" | "bad" | "uncertain";
     readonly metadata?: {
       readonly unit?: string;
@@ -241,6 +242,7 @@ function createTestSnapshot(
       value: entry.value,
       timestamp: entry.timestamp ?? 1,
       quality: entry.quality ?? "good",
+      observedAtMs: entry.observedAtMs,
     });
 
     node.memberDefs.set(
@@ -895,17 +897,28 @@ describe("OPCUAAdapter delta pipeline", () => {
     await adapter.start(createTestConfig({ source_timestamp_mode: "wall-clock" }));
     try {
       now += 74_000;
-      await adapter.onTick(createTestSnapshot([{ ...rpm, value: 1500, timestamp: 1 }]));
+      await adapter.onTick(
+        createTestSnapshot([{ ...rpm, value: 1500, timestamp: 1, observedAtMs: now }]),
+      );
       expect(lastSourceTimestamp()).toBe(now);
 
       const observedAt = now + 1_000;
       now = observedAt;
-      const live = createTestSnapshot([{ ...rpm, value: 1600, timestamp: 2 }]);
+      const live = createTestSnapshot([
+        { ...rpm, value: 1600, timestamp: 2, observedAtMs: observedAt },
+      ]);
       emitter.emit("tick:complete", {
         graph: live,
         delta: {
           memberChanged: [
-            { assetId, memberName: "rpm", value: 1600, quality: "good", timestamp: 2 },
+            {
+              assetId,
+              memberName: "rpm",
+              value: 1600,
+              quality: "good",
+              timestamp: 2,
+              observedAtMs: observedAt,
+            },
           ],
         },
       });
@@ -914,12 +927,21 @@ describe("OPCUAAdapter delta pipeline", () => {
       expect(lastSourceTimestamp()).toBe(observedAt);
 
       now += 10_000;
-      const held = createTestSnapshot([{ ...rpm, value: 1600, timestamp: 2, quality: "bad" }]);
+      const held = createTestSnapshot([
+        { ...rpm, value: 1600, timestamp: 2, quality: "bad", observedAtMs: observedAt },
+      ]);
       emitter.emit("tick:complete", {
         graph: held,
         delta: {
           memberChanged: [
-            { assetId, memberName: "rpm", value: 1600, quality: "bad", timestamp: 2 },
+            {
+              assetId,
+              memberName: "rpm",
+              value: 1600,
+              quality: "bad",
+              timestamp: 2,
+              observedAtMs: observedAt,
+            },
           ],
         },
       });

@@ -26,7 +26,13 @@ Use **`simSecondsToEpochMs(engineStartedAtMs, simTimestampSeconds)`** from `@mir
 
 ## OPC UA wall-clock mode
 
-Set `protocols.opcua.source_timestamp_mode: wall-clock` in the template for live freshness and latency measurements. The adapter captures UTC when it receives a tick and keeps that timestamp through deferred writes. Existing values keep their source timestamp when read again. A held value that changes only in quality keeps the timestamp of the prior sample. Initial values are stamped when the adapter first observes them. Simulation time still drives plant behavior and remains the default timestamp mode.
+Set `protocols.opcua.source_timestamp_mode: wall-clock` in the template for live freshness and latency measurements. The engine reads UTC once per tick, after all substeps, and stamps every value that is new since the last tick (`observedAtMs` on published snapshots and deltas). The adapter publishes that stamp through deferred writes and first-time seeds, and uses its own clock only for a value with no stamp.
+
+- An unchanged value keeps its original time, including one that changes and returns within a tick.
+- A change in value or quality, a member reset that changes the value, and a client write get a new time.
+- A sensor gap keeps the time it started; recovery gets a new one.
+
+Simulation time still drives plant behavior and remains the default timestamp mode.
 
 ## New adapters
 

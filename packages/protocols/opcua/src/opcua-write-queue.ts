@@ -10,11 +10,8 @@ interface PendingWrite {
   readonly observedAtMs?: number | undefined;
 }
 
-interface WallClockSample {
-  readonly timestamp: number | undefined;
-  readonly value: PendingWrite["value"];
-  readonly observedAtMs: number;
-}
+/** Maps a value's simulation seconds and engine UTC stamp to the source timestamp to publish. */
+type SourceTimeResolver = (timestamp: number, observedAtMs: number | undefined) => number;
 
 const MISSING_NODE_WARNING_INTERVAL_MS = 60_000;
 
@@ -45,34 +42,30 @@ interface SeedResult {
 
 class OpcuaWriteQueue {
   readonly #bus: WriteQueueBus | undefined;
-  readonly #computeExternalTs: (simTimestampSeconds: number) => number;
+  readonly #sourceTimeMs: SourceTimeResolver;
 
   #pendingWrites: Map<string, Map<string, PendingWrite>> = new Map();
-  #pendingSeeds = new Map<string, number | undefined>();
-  #wallClockSamples = new Map<string, Map<string, WallClockSample>>();
+  #pendingSeeds = new Set<string>();
   #writeCursorIdx = 0;
   #missingNodeWarnings: Map<string, number> = new Map();
   #seedCursors: Map<string, number> = new Map();
   #lastPendingWriteOverflowWarningAt = 0;
 
-  constructor(
-    bus: WriteQueueBus | undefined,
-    computeExternalTs: (simTimestampSeconds: number) => number,
-  ) {
+  constructor(bus: WriteQueueBus | undefined, sourceTimeMs: SourceTimeResolver) {
     this.#bus = bus;
-    this.#computeExternalTs = computeExternalTs;
+    this.#sourceTimeMs = sourceTimeMs;
   }
 
   reset(): void {
     this.#pendingWrites = new Map();
     this.#pendingSeeds.clear();
-    this.#wallClockSamples.clear();
     this.#writeCursorIdx = 0;
     this.#missingNodeWarnings = new Map();
     this.#seedCursors = new Map();
     this.#lastPendingWriteOverflowWarningAt = 0;
   }
 
+  /** `observedAtMs` is the UTC capture time, passed in wall-clock mode only. */
   upsertWrite(mc: MemberChanged, observedAtMs?: number): void {
     let memberMap = this.#pendingWrites.get(mc.assetId);
     const isNewWrite = !memberMap?.has(mc.memberName);
@@ -86,30 +79,22 @@ class OpcuaWriteQueue {
       memberMap = new Map();
       this.#pendingWrites.set(mc.assetId, memberMap);
     }
-    const previous = observedAtMs === undefined ? undefined : memberMap.get(mc.memberName);
     memberMap.set(mc.memberName, {
       value: mc.value,
       quality: mc.quality,
       timestamp: mc.timestamp,
-      observedAtMs:
-        previous &&
-        mc.timestamp !== undefined &&
-        previous.timestamp === mc.timestamp &&
-        previous.value === mc.value
-          ? previous.observedAtMs
-          : observedAtMs,
+      observedAtMs,
     });
   }
 
-  upsertSeed(assetId: string, observedAtMs?: number): void {
-    this.#pendingSeeds.set(assetId, observedAtMs);
+  upsertSeed(assetId: string): void {
+    this.#pendingSeeds.add(assetId);
   }
 
   clearAsset(assetId: string): void {
     this.#pendingWrites.delete(assetId);
     this.#pendingSeeds.delete(assetId);
     this.#seedCursors.delete(assetId);
-    this.#wallClockSamples.delete(assetId);
   }
 
   get isEmpty(): boolean {
@@ -139,7 +124,7 @@ class OpcuaWriteQueue {
     let errors = 0;
     let writesThisCycle = 0;
 
-    for (const [assetId, observedAtMs] of this.#pendingSeeds) {
+    for (const assetId of this.#pendingSeeds) {
       if (!adapterRunning || writesThisCycle >= writeBudget) break;
 
       const node = graph.assets.get(assetId);
@@ -170,11 +155,8 @@ class OpcuaWriteQueue {
 
         const seedQuality = pending?.quality ?? memberValue.quality;
         const seedTimestamp = this.#sourceTimestamp(
-          assetId,
-          memberName,
           pending?.timestamp ?? memberValue.timestamp,
-          pending?.value ?? memberValue.value,
-          pending?.observedAtMs ?? observedAtMs,
+          pending?.observedAtMs ?? memberValue.observedAtMs,
         );
         const updated = manager.updateMemberValue(
           assetId,
@@ -243,7 +225,6 @@ class OpcuaWriteQueue {
       if (!manager.hasAsset(assetId)) {
         if (!graph.assets.has(assetId)) {
           this.#pendingWrites.delete(assetId);
-          this.#wallClockSamples.delete(assetId);
         }
         continue;
       }
@@ -261,13 +242,7 @@ class OpcuaWriteQueue {
           ? memberValueToVariant(pending.value, def.dataType)
           : inferValueVariant(pending.value);
 
-        const sourceTimestamp = this.#sourceTimestamp(
-          assetId,
-          memberName,
-          pending.timestamp,
-          pending.value,
-          pending.observedAtMs,
-        );
+        const sourceTimestamp = this.#sourceTimestamp(pending.timestamp, pending.observedAtMs);
         const updated = manager.updateMemberValue(
           assetId,
           memberName,
@@ -300,33 +275,12 @@ class OpcuaWriteQueue {
   }
 
   #sourceTimestamp(
-    assetId: string,
-    memberName: string,
     timestamp: number | undefined,
-    value: PendingWrite["value"],
     observedAtMs: number | undefined,
   ): Date | undefined {
-    if (observedAtMs === undefined) {
-      return timestamp === undefined ? undefined : new Date(this.#computeExternalTs(timestamp));
-    }
-
-    let samples = this.#wallClockSamples.get(assetId);
-    const previous = samples?.get(memberName);
-    // A held observation may change quality without gaining a new sample time.
-    if (
-      previous &&
-      timestamp !== undefined &&
-      previous.timestamp === timestamp &&
-      previous.value === value
-    ) {
-      return new Date(previous.observedAtMs);
-    }
-    if (!samples) {
-      samples = new Map();
-      this.#wallClockSamples.set(assetId, samples);
-    }
-    samples.set(memberName, { timestamp, value, observedAtMs });
-    return new Date(observedAtMs);
+    const epochMs =
+      timestamp === undefined ? observedAtMs : this.#sourceTimeMs(timestamp, observedAtMs);
+    return epochMs === undefined ? undefined : new Date(epochMs);
   }
 
   #warnMissingNode(path: string): void {

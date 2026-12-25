@@ -57,6 +57,7 @@ interface MQTTAdapterBus extends AdapterBusEmitter {
   on(
     type: "tick:complete",
     handler: (event: {
+      readonly simulationEpochMs?: number | undefined;
       readonly graph: AssetGraphSnapshot;
       readonly delta: AssetGraphDelta;
     }) => void,
@@ -162,7 +163,11 @@ class MQTTAdapter implements ProtocolAdapter {
   #assetTopics: Map<string, Set<string>> = new Map();
   /** Bus handler ref for tick:complete cleanup. */
   #tickCompleteHandler:
-    | ((event: { readonly graph: AssetGraphSnapshot; readonly delta: AssetGraphDelta }) => void)
+    | ((event: {
+        readonly simulationEpochMs?: number | undefined;
+        readonly graph: AssetGraphSnapshot;
+        readonly delta: AssetGraphDelta;
+      }) => void)
     | null = null;
   /** Bus handler ref for asset:removed cleanup. */
   #assetRemovedHandler: ((event: { readonly id: string }) => void) | null = null;
@@ -198,7 +203,7 @@ class MQTTAdapter implements ProtocolAdapter {
 
   /**
    * Starts MQTT connectivity and validates adapter-specific protocol config.
-   * Captures `engineStartedAtMs` for sim-anchored epoch timestamps.
+   * Captures a fallback `engineStartedAtMs`, replaced by the engine's anchor on the first tick.
    */
   async start(config: ProtocolConfig): Promise<void> {
     if (this.#stopping !== null) {
@@ -318,6 +323,8 @@ class MQTTAdapter implements ProtocolAdapter {
         const fullBus = this.bus;
 
         this.#tickCompleteHandler = (event) => {
+          // The engine anchor replaces the start-time fallback, so all adapters share one timeline.
+          this.#engineStartedAtMs = event.simulationEpochMs ?? this.#engineStartedAtMs;
           this.#handleTickComplete(event.graph, event.delta);
         };
         fullBus.on("tick:complete", this.#tickCompleteHandler);

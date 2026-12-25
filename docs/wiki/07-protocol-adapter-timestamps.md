@@ -15,7 +15,7 @@ Use **`simSecondsToEpochMs(engineStartedAtMs, simTimestampSeconds)`** from `@mir
 
 ## Meaning
 
-**Sim-anchored:** `engineStartedAtMs` is captured at adapter `start()` (`Date.now()`, or injectable `nowEpochMs` in tests). Values track **simulation time** from that anchor, not live NTP time and not “time of publish.” Paused or scaled simulation time does not track a wall clock. Each **new run** gets a new anchor. Do not compare raw `epochMs` across restarts unless you also persist the anchor.
+**Sim-anchored:** the engine holds one anchor, the UTC time its scheduler started at simulation time 0 (`EngineOptions.nowEpochMs` injects the clock in tests), and sends it as `simulationEpochMs` on every `tick:complete`. OPC UA and MQTT both use it as `engineStartedAtMs`, so an adapter enabled, restarted or reconfigured mid-run continues the same timeline. An adapter uses its own start time only when an event carries no anchor. Above 1x, simulation timestamps run ahead of UTC; that is what the mode means. Values track **simulation time** from that anchor, not live NTP time and not “time of publish.” Paused or scaled simulation time does not track a wall clock. Each **new run** gets a new anchor. Do not compare raw `epochMs` across restarts unless you also persist the anchor.
 
 ## Adapters
 
@@ -53,6 +53,6 @@ Sparkplug follows the released specification’s UTC clock requirements. Its mes
 
 For adapters whose protocol allows simulation-anchored timestamps:
 
-1. Set `engineStartedAtMs` in `start()`.
+1. Take `engineStartedAtMs` from `simulationEpochMs` on `tick:complete`, never from the adapter's own start time.
 2. Encode with `simSecondsToEpochMs` only (not publish/receive time).
 3. Add `precision` (`s` / `ns`) only if a sink requires it; otherwise convert at ingest.

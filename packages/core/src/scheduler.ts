@@ -80,6 +80,8 @@ const PAUSE_TARGET_EPSILON_S = 1e-9;
 class Scheduler {
   #tickCount = 0;
   #simulationTime = 0;
+  /** UTC epoch ms at simulation time 0. Set once, then never moved. */
+  #simulationEpochMs: number | undefined;
   #timer: ReturnType<typeof setInterval> | null = null;
   #paused = false;
   #pauseAtSimulationSeconds: number | null = null;
@@ -119,6 +121,7 @@ class Scheduler {
   /** Start the tick loop at the configured interval. No-op if already running. */
   start(): void {
     if (this.#timer) return;
+    this.#simulationEpochMs ??= this.#nowEpochMs();
     this.#ensureBootstrapHandler();
     this.#validatePeriodicFrequencies();
     const handler = (evt: MiravoEvents["asset:created"]): void => {
@@ -174,6 +177,7 @@ class Scheduler {
    * or by the internal timer. See class-level docs for execution order.
    */
   tick(): void {
+    this.#simulationEpochMs ??= this.#nowEpochMs();
     this.#tickCount++;
     let elapsedSeconds = (this.options.tickIntervalMs * this.#timeMultiplier) / 1000;
     const pauseAt = this.#pauseTargetReached ? null : this.#pauseAtSimulationSeconds;
@@ -212,6 +216,7 @@ class Scheduler {
     this.bus.emit("tick:complete", {
       tick: this.#tickCount,
       simulationTime: this.#simulationTime,
+      simulationEpochMs: this.#simulationEpochMs,
       graph: graphSnapshot,
       delta: { memberChanged: delta },
     });

@@ -34,6 +34,7 @@ interface OPCUAAdapterBus {
   on(
     type: "tick:complete",
     handler: (event: {
+      readonly simulationEpochMs?: number | undefined;
       readonly graph: AssetGraphSnapshot;
       readonly delta: AssetGraphDelta;
     }) => void,
@@ -117,7 +118,11 @@ class OPCUAAdapter implements ProtocolAdapter {
 
   #assetRemovedHandler: ((event: { readonly id: string }) => void) | null = null;
   #tickCompleteHandler:
-    | ((event: { readonly graph: AssetGraphSnapshot; readonly delta: AssetGraphDelta }) => void)
+    | ((event: {
+        readonly simulationEpochMs?: number | undefined;
+        readonly graph: AssetGraphSnapshot;
+        readonly delta: AssetGraphDelta;
+      }) => void)
     | null = null;
 
   #messagesPublished = 0;
@@ -226,7 +231,11 @@ class OPCUAAdapter implements ProtocolAdapter {
 
       let assetRemovedHandler: ((event: { readonly id: string }) => void) | null = null;
       let tickCompleteHandler:
-        | ((event: { readonly graph: AssetGraphSnapshot; readonly delta: AssetGraphDelta }) => void)
+        | ((event: {
+            readonly simulationEpochMs?: number | undefined;
+            readonly graph: AssetGraphSnapshot;
+            readonly delta: AssetGraphDelta;
+          }) => void)
         | null = null;
 
       if (this.#bus) {
@@ -236,6 +245,8 @@ class OPCUAAdapter implements ProtocolAdapter {
         this.#bus.on("asset:removed", assetRemovedHandler);
 
         tickCompleteHandler = (event) => {
+          // The engine anchor replaces the start-time fallback, so all adapters share one timeline.
+          this.#engineStartedAtMs = event.simulationEpochMs ?? this.#engineStartedAtMs;
           this.#handleTickComplete(event.graph, event.delta);
         };
         this.#bus.on("tick:complete", tickCompleteHandler);

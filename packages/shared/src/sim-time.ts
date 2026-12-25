@@ -5,7 +5,7 @@
  * engine started, plus elapsed simulation seconds. Paused or time-scaled runs do not track
  * a wall clock. A new run uses a new anchor — raw ms are not comparable across restarts.
  *
- * @param engineStartedAtMs  `Date.now()` (or injectable clock) captured when the adapter/engine started.
+ * @param engineStartedAtMs  `Date.now()` (or injectable clock) captured when the engine's scheduler started.
  * @param simTimestampSeconds  UNS `timestamp` — simulation time in seconds.
  */
 export function simSecondsToEpochMs(
@@ -21,7 +21,7 @@ export function simSecondsToEpochMs(
  * Protocol adapters store `engineStartedAtMs` as `number | null` (null before `start()`).
  * This function encapsulates the fallback so each adapter doesn't duplicate it.
  *
- * @param engineStartedAtMs  Anchor captured at `start()`, or null if not yet started.
+ * @param engineStartedAtMs  Engine anchor from `tick:complete`, or null if not yet started.
  * @param simTimestampSeconds  UNS `timestamp` — simulation time in seconds.
  * @param fallbackNowMs  Clock function used when anchor is null (defensive; should not happen in normal flow).
  */

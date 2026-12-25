@@ -9,6 +9,8 @@ type MiravoEvents = {
   "tick:complete": {
     readonly tick: number;
     readonly simulationTime: number;
+    /** UTC epoch ms at simulation time 0; every adapter maps simulation time from this anchor. */
+    readonly simulationEpochMs?: number | undefined;
     readonly graph: AssetGraphSnapshot;
     readonly delta: AssetGraphDelta;
   };

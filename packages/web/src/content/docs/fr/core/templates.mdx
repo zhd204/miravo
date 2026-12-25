@@ -204,6 +204,8 @@ settings:
 | `simulation` (par défaut) | Le temps simulé. Les ticks en retard et les pauses le décalent par rapport à l'heure UTC. | Les exécutions accélérées et la génération d'historique |
 | `wall-clock` | L'heure UTC à laquelle le simulateur a produit la valeur | La fraîcheur et la latence en direct, à vitesse 1× |
 
+En mode `simulation`, OPC UA et MQTT comptent le temps simulé à partir du démarrage du moteur, même si vous activez un adaptateur plus tard. Au-delà de la vitesse 1×, les horodatages prennent de l'avance sur l'heure UTC : c'est voulu.
+
 En mode `wall-clock` :
 
 - OPC UA et MQTT portent des heures identiques pour une même valeur. Sparkplug horodate toujours en UTC au moment où il construit chaque message : ses heures sont proches, mais pas identiques.

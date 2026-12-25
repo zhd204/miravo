@@ -9,8 +9,8 @@ import { connect, type MqttClient } from "mqtt";
 import { OPCUACertificateManager } from "node-opcua-certificate-manager";
 import { AttributeIds, type ClientSession, OPCUAClient } from "node-opcua-client";
 
-export const MEMBERS = ["constant", "ramp", "gappy"] as const;
-export type Member = (typeof MEMBERS)[number];
+export const MEMBERS = ["constant", "ramp", "gappy", "blink"] as const;
+type Member = (typeof MEMBERS)[number];
 
 const PATH = "plant/p1";
 const variable = { kind: "variable", data_type: "Double", access: "read" } as const;
@@ -22,6 +22,18 @@ const MODEL = AssetModelSchema.parse({
   members: {
     constant: { ...variable, generator: { type: "expression", expression: "5" } },
     ramp: { ...variable, generator: ramp },
+    /** Flips every simulated second, so it returns to its value over an even number of substeps. */
+    blink: {
+      ...variable,
+      generator: {
+        type: "waveform",
+        shape: "square",
+        center: 0,
+        amplitude: 1,
+        period: 2,
+        duty_cycle: 0.5,
+      },
+    },
     gappy: {
       ...variable,
       generator: ramp,
@@ -31,7 +43,7 @@ const MODEL = AssetModelSchema.parse({
 });
 
 /** One engine with an injected UTC clock, serving real MQTT and OPC UA adapters read by real clients. */
-export async function timestampFixture(mode?: "simulation" | "wall-clock") {
+export async function timestampFixture(mode?: "simulation" | "wall-clock", speed = 1) {
   const directory = await mkdtemp(join(tmpdir(), "miravo-timestamps-"));
   const cleanup: Array<() => Promise<unknown>> = [
     () => rm(directory, { recursive: true, force: true }),
@@ -41,6 +53,7 @@ export async function timestampFixture(mode?: "simulation" | "wall-clock") {
   const engine = createEngine({
     factoryName: "stamps",
     seed: 7,
+    timeMultiplier: speed,
     persistence: { enabled: false },
     ...clock,
   });

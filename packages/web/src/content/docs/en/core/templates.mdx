@@ -204,6 +204,8 @@ settings:
 | `simulation` (default) | Simulated time. Late ticks and pauses make it fall behind UTC. | Accelerated runs and generated history |
 | `wall-clock` | The UTC time the simulator produced the value | Live freshness and latency at 1× speed |
 
+In `simulation` mode, OPC UA and MQTT count simulated time from the moment the engine started, also when you enable an adapter later. Above 1× speed the timestamps run ahead of UTC by design.
+
 In `wall-clock` mode:
 
 - OPC UA and MQTT carry identical times for the same value. Sparkplug always stamps UTC when it builds each message, so its times are close but not identical.

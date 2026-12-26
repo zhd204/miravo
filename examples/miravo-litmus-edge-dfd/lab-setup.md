@@ -82,7 +82,18 @@ docker compose -f demo.yml --profile accept-eula ps -a
 
 ## 6. Add the browser tools (optional)
 
-MQTT and PostgreSQL have no web page of their own. This adds one for each:
+MQTT and PostgreSQL have no web page of their own. This adds one for each.
+
+First create the database user for the Database page. Do this once per computer, after the lab is running. If you ever delete the lab data with `-v`, do it again.
+
+```bash
+docker exec -i miravo-detroit-postgresql-1 psql -U detroit_owner -d acme -v ON_ERROR_STOP=1 <<'SQL'
+CREATE ROLE lab_editor LOGIN PASSWORD 'Miravo@Litmus1' IN ROLE pg_read_all_data, pg_write_all_data;
+GRANT CONNECT ON DATABASE acme TO lab_editor;
+SQL
+```
+
+Then start both pages:
 
 ```bash
 docker compose -f demo-browser-tools.yml up -d
@@ -96,11 +107,12 @@ docker compose -f demo-browser-tools.yml up -d
 | Miravo | http://127.0.0.1:8080 | `admin` / `Miravo@Litmus1` |
 | Miravo factory floor | http://127.0.0.1:8080/floor/acme-detroit | Same as Miravo |
 | Litmus Edge | https://127.0.0.1:8443 | `admin` / `Miravo@Litmus1` |
-| Database (browser tool) | http://127.0.0.1:8081 | None, view only |
+| Database (browser tool) | http://127.0.0.1:8081 | None. Can view and edit all data |
 | MQTT (browser tool) | http://127.0.0.1:8082 | None. Choose **Detroit demo**, then **Connect** |
 
 - **Litmus Edge needs `https`.** The browser warns about its certificate because Litmus Edge made its own. Continue past the warning.
 - **The MQTT page can also send messages.** Leave its **Publish** section alone if you only want to look.
+- **The Database page can change data.** Editing or deleting rows in the `business_` tables can stop the order simulator.
 - **Passwords are public.** They are written in this repository, so use this lab only for demos.
 
 ## What each part does
@@ -159,5 +171,6 @@ Git does not carry lab data. A new computer always starts with an empty lab.
 | `le-setup` shows a number other than 0 | Run `docker compose -f demo.yml --profile accept-eula logs --tail=30 le-setup`. |
 | Browser tools say a network is not found | Start the lab first (step 4). |
 | Stopping the lab reports a network still in use | Stop the browser tools, then stop the lab again. |
+| Database page does not open | Create the `lab_editor` user (step 6), then run the browser tools start command again. |
 | Dashboards are empty | Wait a few minutes. The line starts empty and the first part takes time to finish. |
 | Launching another template is refused | This lab only accepts the Detroit line. Run a separate Miravo for other templates. |

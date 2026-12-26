@@ -5,12 +5,13 @@
 name: miravo-browser-tools
 
 services:
-  # Database page: http://127.0.0.1:8081 (view only)
+  # Database page: http://127.0.0.1:8081 (can view and edit all data)
+  # Create the lab_editor user once first: see examples/miravo-litmus-edge-dfd/lab-setup.md
   database-web:
     image: sosedoff/pgweb:0.17.0
-    command: ["/usr/bin/pgweb", "--bind=0.0.0.0", "--listen=8081", "--readonly"]
+    command: ["/usr/bin/pgweb", "--bind=0.0.0.0", "--listen=8081"]
     environment:
-      PGWEB_DATABASE_URL: "postgres://acme_reader:Miravo%40Litmus1@postgresql:5432/acme?sslmode=disable"
+      PGWEB_DATABASE_URL: "postgres://lab_editor:Miravo%40Litmus1@postgresql:5432/acme?sslmode=disable"
     ports: ["127.0.0.1:8081:8081"]
     networks: [operations]
     security_opt: ["no-new-privileges:true"]

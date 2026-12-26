@@ -1,0 +1,38 @@
+# Optional web pages for looking inside the running Detroit demo.
+# Start the demo first. Local use only: both pages are reachable from this computer alone.
+#   Start: docker compose -f demo-browser-tools.yml up -d
+#   Stop:  docker compose -f demo-browser-tools.yml down     (do this before stopping the demo)
+name: miravo-browser-tools
+
+services:
+  # Database page: http://127.0.0.1:8081 (view only)
+  database-web:
+    image: sosedoff/pgweb:0.17.0
+    command: ["/usr/bin/pgweb", "--bind=0.0.0.0", "--listen=8081", "--readonly"]
+    environment:
+      PGWEB_DATABASE_URL: "postgres://acme_reader:Miravo%40Litmus1@postgresql:5432/acme?sslmode=disable"
+    ports: ["127.0.0.1:8081:8081"]
+    networks: [operations]
+    security_opt: ["no-new-privileges:true"]
+
+  # MQTT page: http://127.0.0.1:8082
+  mqtt-web:
+    image: smeagolworms4/mqtt-explorer:browser-1.0.3
+    environment:
+      HTTP_PORT: "4000"
+      INITIAL_CONFIG: >-
+        {"ConnectionManager_connections":{"detroit":{"configVersion":1,"type":"mqtt","id":"detroit",
+        "name":"Detroit demo","protocol":"mqtt","host":"mqtt","port":1883,"encryption":false,
+        "certValidation":true,"clientId":"mqtt-explorer-detroit",
+        "subscriptions":[{"topic":"AcmePrecision/#","qos":0}]}}}
+    ports: ["127.0.0.1:8082:4000"]
+    networks: [plant]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  operations:
+    name: miravo-detroit_operations
+    external: true
+  plant:
+    name: miravo-detroit_plant
+    external: true

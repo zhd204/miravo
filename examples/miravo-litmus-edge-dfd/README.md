@@ -51,4 +51,4 @@ docker compose -f demo.yml --profile accept-eula down
 
 Your data stays in Docker. Run the startup command again to resume.
 
-[Set up on a new computer](lab-setup.md) · [Startup help](operations.md#local-setup) · [Use an existing Edge appliance](operations.md#connect-an-assigned-development-appliance) · [Operations guide](operations.md)
+[Set up on a new computer](../../lab-setup.md#part-a-detroit-machining-lab) · [Startup help](operations.md#local-setup) · [Use an existing Edge appliance](operations.md#connect-an-assigned-development-appliance) · [Operations guide](operations.md)

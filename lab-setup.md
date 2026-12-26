@@ -1,8 +1,35 @@
-# Set up the Detroit lab on a new computer
+# Lab setup
 
-Follow these steps to start the whole lab, open every part of it in a browser and stop it again. For a quick tour, see the [README](README.md). For deeper checks, see the [operations guide](operations.md).
+This guide covers two separate setups. Pick the one you need.
 
-## What you need
+| | [Part A: Detroit lab](#part-a-detroit-machining-lab) | [Part B: other templates](#part-b-run-miravo-with-other-templates) |
+| --- | --- | --- |
+| **Use it for** | The Detroit machining line only | Any other factory: the built-in ones or your own `.miravo.yaml` file |
+| **What runs** | Miravo, Litmus Edge, MQTT, PostgreSQL, order simulator and Grafana | Miravo only |
+| **What it needs** | Docker and Litmus Edge | Bun |
+| **Miravo page** | http://127.0.0.1:8080 | http://127.0.0.1:28080 |
+
+Both can run at the same time. A template is a file that describes one factory.
+
+## Before either part: get the project
+
+```bash
+git clone YOUR-FORK-ADDRESS miravo
+cd miravo
+git switch YOUR-BRANCH
+```
+
+Run every command in this guide from that `miravo` folder, in a Mac or Linux terminal.
+
+---
+
+## Part A: Detroit machining lab
+
+> **This part is only for the Detroit lab.** It does not accept other templates. To run another factory, go to [Part B](#part-b-run-miravo-with-other-templates).
+
+For a quick tour, see the [demo README](examples/miravo-litmus-edge-dfd/README.md). For deeper checks, see the [operations guide](examples/miravo-litmus-edge-dfd/operations.md).
+
+### What you need
 
 | Item | Detail |
 | --- | --- |
@@ -11,19 +38,11 @@ Follow these steps to start the whole lab, open every part of it in a browser an
 | Internet | Needed for the first start, which downloads and builds the other parts. |
 | Git | To get this repository. |
 | Free ports | 3000, 4222, 8080 and 8443. The optional browser tools also use 8081, 8082 and 35432. |
-| Litmus Edge for Docker | Not part of this repository. See step 2. |
+| Litmus Edge for Docker | Not part of this repository. See step A1. |
 
-You do not need Bun to run the lab. Run every command below from the root folder of the repository, in a Mac or Linux terminal.
+You do not need Bun for this lab.
 
-## 1. Get the project
-
-```bash
-git clone YOUR-FORK-ADDRESS miravo
-cd miravo
-git switch YOUR-BRANCH
-```
-
-## 2. Get Litmus Edge
+### A1. Get Litmus Edge
 
 Check which processor the computer has:
 
@@ -35,7 +54,7 @@ uname -m
 
 Then use one of these two ways.
 
-**A. Load a downloaded file.** Download the Docker version from the [Litmus portal](https://portal.litmus.io/downloads), then load it:
+**Load a downloaded file.** Download the Docker version from the [Litmus portal](https://portal.litmus.io/downloads), then load it:
 
 ```bash
 docker load -i ~/Downloads/litmusedge-std-docker_4.4.3-amd64.docker.tar
@@ -43,7 +62,7 @@ docker load -i ~/Downloads/litmusedge-std-docker_4.4.3-amd64.docker.tar
 
 The last line shows the exact name, such as `Loaded image: litmusedge-std-docker:4.4.3`.
 
-**B. Pull version 4.4.2 from the Litmus registry.** No login is needed. Use `-arm64` at the end for ARM64.
+**Or pull version 4.4.2 from the Litmus registry.** No login is needed. Use `-arm64` at the end for ARM64.
 
 ```bash
 docker pull litmusedge.azurecr.io/litmusedge-std-docker:4.4.2-amd64
@@ -51,9 +70,9 @@ docker pull litmusedge.azurecr.io/litmusedge-std-docker:4.4.2-amd64
 
 The demo was built for 4.4.2. Version 4.4.3 on AMD64 has also completed the automatic setup.
 
-## 3. Choose that Litmus Edge
+### A2. Choose that Litmus Edge
 
-Put the exact name from step 2 in `LE_IMAGE`:
+Put the exact name from step A1 in `LE_IMAGE`:
 
 ```bash
 export LE_IMAGE=litmusedge-std-docker:4.4.3
@@ -61,7 +80,7 @@ export LE_IMAGE=litmusedge-std-docker:4.4.3
 
 This lasts until you close the terminal tab. Run it again in every new tab, including before you stop the lab.
 
-## 4. Start the lab
+### A3. Start the lab
 
 `accept-eula` means you accept the Litmus Edge license terms.
 
@@ -71,7 +90,7 @@ docker compose -f demo.yml --profile accept-eula up --wait
 
 The first start takes several minutes. To activate a Litmus Edge license online during setup, export `LITMUS_EDGE_LICENSE_KEY` first. Never save the key in this repository.
 
-## 5. Check that it worked
+### A4. Check that it worked
 
 ```bash
 docker compose -f demo.yml --profile accept-eula ps -a
@@ -80,7 +99,7 @@ docker compose -f demo.yml --profile accept-eula ps -a
 - `edge-bind` and `le-setup` should say `Exited (0)`. They are one-time setup jobs, so this is correct.
 - `miravo`, `litmus-edge`, `mqtt`, `postgresql`, `business` and `grafana` should say `Up ... (healthy)`.
 
-## 6. Add the browser tools (optional)
+### A5. Add the browser tools (optional)
 
 MQTT and PostgreSQL have no web page of their own. This adds one for each.
 
@@ -99,7 +118,7 @@ Then start both pages:
 docker compose -f demo-browser-tools.yml up -d
 ```
 
-## Open each part
+### Open each part
 
 | Part | Address | Login |
 | --- | --- | --- |
@@ -115,9 +134,9 @@ docker compose -f demo-browser-tools.yml up -d
 - **The Database page can change data.** Editing or deleting rows in the `business_` tables can stop the order simulator.
 - **Passwords are public.** They are written in this repository, so use this lab only for demos.
 
-## Connect pgAdmin or another database app
+### Connect pgAdmin or another database app
 
-The browser tools (step 6) also open a port for database apps. In pgAdmin, choose **Register → Server** and enter:
+The browser tools (step A5) also open a port for database apps. In pgAdmin, choose **Register → Server** and enter:
 
 | Field | Value |
 | --- | --- |
@@ -130,7 +149,7 @@ The browser tools (step 6) also open a port for database apps. In pgAdmin, choos
 
 Keep `acme` as the maintenance database. This user cannot open the default one, `postgres`. The tables are under **Databases → acme → Schemas → public → Tables**.
 
-## What each part does
+### What each part does
 
 | Container | Job | How to look inside |
 | --- | --- | --- |
@@ -140,7 +159,7 @@ Keep `acme` as the maintenance database. This user cannot open the default one, 
 | `postgresql` | Stores history, downtime, orders and stock | Database page |
 | `business` | Creates orders, reserves material and tracks parts | `ops_orders` and `ops_inventory` on the Database page |
 | `grafana` | Shows the dashboards | Grafana page |
-| `edge-bind` | Prepares Litmus Edge storage, then stops | Its status in step 5 |
+| `edge-bind` | Prepares Litmus Edge storage, then stops | Its status in step A4 |
 | `le-setup` | Configures Litmus Edge, then stops | Its log, see [Fix common problems](#fix-common-problems) |
 
 The same data is available in the terminal:
@@ -150,7 +169,7 @@ docker exec -it miravo-detroit-mqtt-1 mosquitto_sub -t "AcmePrecision/#" -v
 docker exec -it miravo-detroit-postgresql-1 psql -U acme_reader -d acme -c "select * from ops_orders"
 ```
 
-## Open the lab from another computer
+### Open the lab from another computer
 
 The pages only open on the computer that runs the lab. Keep it that way, because some have no login. To view them from a second computer, run this on the second computer and leave it open:
 
@@ -161,7 +180,7 @@ ssh -L 3000:127.0.0.1:3000 -L 8080:127.0.0.1:8080 -L 8443:127.0.0.1:8443 \
 
 Then use the same addresses as above. Those five ports must be free on the second computer.
 
-## Stop and start again
+### Stop and start again
 
 Stop the browser tools first, then the lab:
 
@@ -170,22 +189,103 @@ docker compose -f demo-browser-tools.yml down
 docker compose -f demo.yml --profile accept-eula down
 ```
 
-Your data stays in Docker on that computer. To start again, repeat steps 3 and 4, then step 6 if you want the browser tools.
+Your data stays in Docker on that computer. To start again, repeat steps A2 and A3, then step A5 if you want the browser tools.
 
 Adding `-v` to the second command **deletes all lab data**, including the Litmus Edge setup. Use it only to start over from nothing.
 
 Git does not carry lab data. A new computer always starts with an empty lab.
 
-## Fix common problems
+### Fix common problems
 
 | What you see | What to do |
 | --- | --- |
-| `No such image` for `litmusedge-std-docker:4.4.2` | `LE_IMAGE` is not set in this tab. Repeat step 3. |
+| `No such image` for `litmusedge-std-docker:4.4.2` | `LE_IMAGE` is not set in this tab. Repeat step A2. |
 | `port is already allocated` | Another program uses that port. Stop it, or choose another port, for example `export GRAFANA_PORT=3001`. The others are `MIRAVO_PORT`, `LE_UI_PORT` and `LE_BROKER_PORT`. |
 | Litmus Edge page shows error 400 | The address starts with `http`. Use `https`. |
 | `le-setup` shows a number other than 0 | Run `docker compose -f demo.yml --profile accept-eula logs --tail=30 le-setup`. |
-| Browser tools say a network is not found | Start the lab first (step 4). |
+| Browser tools say a network is not found | Start the lab first (step A3). |
 | Stopping the lab reports a network still in use | Stop the browser tools, then stop the lab again. |
-| Database page does not open | Create the `lab_editor` user (step 6), then run the browser tools start command again. |
+| Database page does not open | Create the `lab_editor` user (step A5), then run the browser tools start command again. |
 | Dashboards are empty | Wait a few minutes. The line starts empty and the first part takes time to finish. |
-| Launching another template is refused | This lab only accepts the Detroit line. Run a separate Miravo for other templates. |
+| Launching another template is refused | This lab only accepts the Detroit line. Use [Part B](#part-b-run-miravo-with-other-templates) for other templates. |
+
+---
+
+## Part B: Run Miravo with other templates
+
+> **This part is for loading other templates, not for the Detroit lab.** It runs Miravo by itself, without Litmus Edge, PostgreSQL, orders or Grafana.
+
+### B1. Install Bun
+
+Bun is the program that runs Miravo. Install it once per computer:
+
+```bash
+curl -fsSL https://bun.sh/install | bash
+```
+
+Open a new terminal tab and go back to the `miravo` folder. To check that it worked, run `bun --version`. It should print a version number.
+
+### B2. Prepare the project
+
+Do this once after getting the project, and again after pulling new changes:
+
+```bash
+bun install
+bun run --cwd packages/console build
+```
+
+The second command builds the web page. Without it, Miravo runs but its page does not open.
+
+### B3. Start Miravo
+
+This starts the built-in `smart-factory` template:
+
+```bash
+bun run packages/cli/src/index.ts start -t smart-factory --name playground \
+  --no-input --no-auth --mqtt-mode embedded \
+  --mqtt-host 127.0.0.1 --opcua-host 127.0.0.1 --modbus-host 127.0.0.1 --s7-host 127.0.0.1 \
+  --admin-port 28080 --mqtt-port 21883 --opcua-port 24840 --modbus-port 21502 --s7-port 21102
+```
+
+Wait for **Factory started**, then open http://127.0.0.1:28080. There is no login. These ports do not clash with Part A.
+
+To start with your own file instead, replace `smart-factory` after `-t` with its path, such as `~/my-factory.miravo.yaml`.
+
+Press **Ctrl+C** to stop. The next start with the same `--name` continues where it left off. Add `--fresh` to start over.
+
+### B4. Load another template
+
+Miravo can run several templates at once. Keep it running and use any of these ways.
+
+**A built-in template, from the web page.** Open **Templates**, then choose **Launch** on a card.
+
+**Your own file, from a second terminal tab.** Check the file first, then load it and confirm when asked:
+
+```bash
+bun run packages/cli/src/index.ts validate /path/to/my-factory.miravo.yaml
+bun run packages/cli/src/index.ts load -t /path/to/my-factory.miravo.yaml --admin-url http://127.0.0.1:28080
+```
+
+**Your own file, from the web page.** Put it in its own folder and it appears under **Templates**:
+
+```text
+~/.miravo/templates/my-factory/my-factory.miravo.yaml
+```
+
+The file name must end in `.miravo.yaml`. If your template uses its own `.asset.yaml` files, keep them together as described in [custom content](packages/web/src/content/docs/en/core/custom-content.mdx).
+
+### B5. Switch or remove templates
+
+- **Look at another factory:** on **Factory**, choose **Open floor** on its card. Your own templates may not have a floor drawing.
+- **Remove a factory:** on **Factory**, choose **Unload** on its card. Launching it again starts it fresh.
+
+### B6. Connect to the data
+
+| Protocol | Address |
+| --- | --- |
+| MQTT | `127.0.0.1:21883` |
+| OPC UA | `opc.tcp://127.0.0.1:24840` |
+| Modbus TCP | `127.0.0.1:21502` |
+| Siemens S7 | `127.0.0.1:21102` |
+
+All loaded templates share these addresses. See the [command reference](packages/web/src/content/docs/en/cli/reference.mdx) for every option.

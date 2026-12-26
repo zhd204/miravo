@@ -6,7 +6,7 @@ name: miravo-browser-tools
 
 services:
   # Database page: http://127.0.0.1:8081 (can view and edit all data)
-  # Create the lab_editor user once first: see examples/miravo-litmus-edge-dfd/lab-setup.md
+  # Create the lab_editor user once first: see lab-setup.md, step A5
   database-web:
     image: sosedoff/pgweb:0.17.0
     command: ["/usr/bin/pgweb", "--bind=0.0.0.0", "--listen=8081"]

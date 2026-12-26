@@ -78,7 +78,13 @@ Put the exact name from step A1 in `LE_IMAGE`:
 export LE_IMAGE=litmusedge-std-docker:4.4.3
 ```
 
-This lasts until you close the terminal tab. Run it again in every new tab, including before you stop the lab.
+The demo asks for version 4.4.2 unless you set this. It lasts until you close the terminal tab, so run it again in every new tab before you start the lab. You do not need it to stop the lab.
+
+To set it permanently on a Mac, run this once:
+
+```bash
+echo 'export LE_IMAGE=litmusedge-std-docker:4.4.3' >> ~/.zshrc
+```
 
 ### A3. Start the lab
 
@@ -182,16 +188,26 @@ Then use the same addresses as above. Those five ports must be free on the secon
 
 ### Stop and start again
 
-Stop the browser tools first, then the lab:
+**Stop everything.** The browser tools go first, then the lab:
 
 ```bash
 docker compose -f demo-browser-tools.yml down
 docker compose -f demo.yml --profile accept-eula down
 ```
 
-Your data stays in Docker on that computer. To start again, repeat steps A2 and A3, then step A5 if you want the browser tools.
+To check, run `docker ps`. Nothing in the list should start with `miravo-`. Your data stays in Docker on that computer.
 
-Adding `-v` to the second command **deletes all lab data**, including the Litmus Edge setup. Use it only to start over from nothing.
+**Start everything again.** Use your own Litmus Edge name from step A1 in the first line:
+
+```bash
+export LE_IMAGE=litmusedge-std-docker:4.4.3
+docker compose -f demo.yml --profile accept-eula up --wait
+docker compose -f demo-browser-tools.yml up -d
+```
+
+Then open the [same pages](#open-each-part) as before.
+
+**Do not add `-v` to the lab's stop command.** It deletes all lab data, including the Litmus Edge setup. Use it only to start over from nothing.
 
 Git does not carry lab data. A new computer always starts with an empty lab.
 
@@ -251,7 +267,7 @@ Wait for **Factory started**, then open http://127.0.0.1:28080. There is no logi
 
 To start with your own file instead, replace `smart-factory` after `-t` with its path, such as `~/my-factory.miravo.yaml`.
 
-Press **Ctrl+C** to stop. The next start with the same `--name` continues where it left off. Add `--fresh` to start over.
+**To stop,** press **Ctrl+C** in that tab. **To start again,** run the same command. It continues where it left off because the `--name` is the same. Add `--fresh` to start over.
 
 ### B4. Load another template
 

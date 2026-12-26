@@ -16,6 +16,14 @@ services:
     networks: [operations]
     security_opt: ["no-new-privileges:true"]
 
+  # Lets database apps such as pgAdmin connect at 127.0.0.1, port 35432
+  database-port:
+    image: alpine/socat:1.8.0.3
+    command: ["TCP-LISTEN:5432,fork,reuseaddr", "TCP:postgresql:5432"]
+    ports: ["127.0.0.1:35432:5432"]
+    networks: [operations]
+    security_opt: ["no-new-privileges:true"]
+
   # MQTT page: http://127.0.0.1:8082
   mqtt-web:
     image: smeagolworms4/mqtt-explorer:browser-1.0.3

@@ -10,7 +10,7 @@ Follow these steps to start the whole lab, open every part of it in a browser an
 | Memory for Docker | About 8 GB. Litmus Edge alone can use almost 4 GB. |
 | Internet | Needed for the first start, which downloads and builds the other parts. |
 | Git | To get this repository. |
-| Free ports | 3000, 4222, 8080 and 8443. The optional browser tools also use 8081 and 8082. |
+| Free ports | 3000, 4222, 8080 and 8443. The optional browser tools also use 8081, 8082 and 35432. |
 | Litmus Edge for Docker | Not part of this repository. See step 2. |
 
 You do not need Bun to run the lab. Run every command below from the root folder of the repository, in a Mac or Linux terminal.
@@ -114,6 +114,21 @@ docker compose -f demo-browser-tools.yml up -d
 - **The MQTT page can also send messages.** Leave its **Publish** section alone if you only want to look.
 - **The Database page can change data.** Editing or deleting rows in the `business_` tables can stop the order simulator.
 - **Passwords are public.** They are written in this repository, so use this lab only for demos.
+
+## Connect pgAdmin or another database app
+
+The browser tools (step 6) also open a port for database apps. In pgAdmin, choose **Register → Server** and enter:
+
+| Field | Value |
+| --- | --- |
+| Name (General tab) | `Detroit lab` |
+| Host name/address | `127.0.0.1` |
+| Port | `35432` |
+| Maintenance database | `acme` |
+| Username | `lab_editor` |
+| Password | `Miravo@Litmus1` |
+
+Keep `acme` as the maintenance database. This user cannot open the default one, `postgres`. The tables are under **Databases → acme → Schemas → public → Tables**.
 
 ## What each part does
 
